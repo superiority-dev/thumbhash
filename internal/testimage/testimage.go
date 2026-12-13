@@ -10,6 +10,7 @@ import (
 	"image"
 	"image/color"
 	"slices"
+	"strings"
 )
 
 // Fixed seeds for the random generator. The values are arbitrary; changing one
@@ -289,4 +290,30 @@ func size(p image.Point) string {
 
 func rgba(c color.NRGBA) string {
 	return fmt.Sprintf("%d.%d.%d.%d", c.R, c.G, c.B, c.A)
+}
+
+// parseFile splits a fixture file into its header lines, which start with
+// "# ", and its results, one a line, each read by parse.
+func parseFile[R any](text string, parse func(string) (R, error)) ([]string, []R, error) {
+	var (
+		header  []string
+		results []R
+	)
+
+	for n, line := range strings.Split(strings.TrimSuffix(text, "\n"), "\n") {
+		if h, ok := strings.CutPrefix(line, "# "); ok {
+			header = append(header, h)
+
+			continue
+		}
+
+		r, err := parse(line)
+		if err != nil {
+			return nil, nil, fmt.Errorf("line %d: %w", n+1, err)
+		}
+
+		results = append(results, r)
+	}
+
+	return header, results, nil
 }

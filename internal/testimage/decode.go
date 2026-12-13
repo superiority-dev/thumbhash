@@ -37,6 +37,34 @@ type DecodeResult struct {
 	RGBA, Values string
 }
 
+func parseDecodeResult(line string) (DecodeResult, error) {
+	f := strings.Fields(line)
+	if len(f) != 7 {
+		return DecodeResult{}, fmt.Errorf("%d fields, want 7", len(f))
+	}
+
+	r := DecodeResult{ID: f[0], RGBA: f[5], Values: f[6]}
+
+	var err error
+	if r.Hash, err = hex.DecodeString(f[1]); err != nil {
+		return DecodeResult{}, err
+	}
+
+	if r.W, err = strconv.Atoi(f[2]); err != nil {
+		return DecodeResult{}, err
+	}
+
+	if r.H, err = strconv.Atoi(f[3]); err != nil {
+		return DecodeResult{}, err
+	}
+
+	if r.Ratio, err = strconv.ParseFloat(f[4], 64); err != nil {
+		return DecodeResult{}, err
+	}
+
+	return r, nil
+}
+
 // MatchesRGBA reports whether the decoded bytes pix have the SHA-256 in
 // [DecodeResult.RGBA].
 func (r DecodeResult) MatchesRGBA(pix []byte) bool {
@@ -163,32 +191,4 @@ func generatedHash(h format.Header, nibble func() uint8) []byte {
 	}
 
 	return out
-}
-
-func parseDecodeResult(line string) (DecodeResult, error) {
-	f := strings.Fields(line)
-	if len(f) != 7 {
-		return DecodeResult{}, fmt.Errorf("%d fields, want 7", len(f))
-	}
-
-	r := DecodeResult{ID: f[0], RGBA: f[5], Values: f[6]}
-
-	var err error
-	if r.Hash, err = hex.DecodeString(f[1]); err != nil {
-		return DecodeResult{}, err
-	}
-
-	if r.W, err = strconv.Atoi(f[2]); err != nil {
-		return DecodeResult{}, err
-	}
-
-	if r.H, err = strconv.Atoi(f[3]); err != nil {
-		return DecodeResult{}, err
-	}
-
-	if r.Ratio, err = strconv.ParseFloat(f[4], 64); err != nil {
-		return DecodeResult{}, err
-	}
-
-	return r, nil
 }
