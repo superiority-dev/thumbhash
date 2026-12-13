@@ -13,6 +13,7 @@ linters:
     - mirror
     - usestdlibvars
     - copyloopvar
+    - goconst
   settings:
     govet:
       enable:
@@ -27,6 +28,12 @@ linters:
         - fmt.Fprintln
         - (*os.File).Close
         - (io.ReadCloser).Close
+    goconst:
+      min-occurrences: 2
+      ignore-calls: false
+      ignore-tests: true
+      ignore-string-values:
+        - ^(opaque|alpha)$
 
 formatters:
   enable:

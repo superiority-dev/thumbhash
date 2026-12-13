@@ -112,13 +112,22 @@ func generated() []DecodeCase {
 
 	// Every luminance component count, 0 to 7, in both orientations, with
 	// and without alpha.
-	for _, alpha := range []string{"opaque", "alpha"} {
-		for _, side := range []string{"portrait", "landscape"} {
+	alphas := []struct {
+		name string
+		on   bool
+	}{{"opaque", false}, {"alpha", true}}
+	sides := []struct {
+		name      string
+		landscape bool
+	}{{"portrait", false}, {"landscape", true}}
+
+	for _, alpha := range alphas {
+		for _, side := range sides {
 			for count := range uint8(8) {
 				h := randomHeader(r)
-				h.Alpha, h.Landscape, h.Count = alpha == "alpha", side == "landscape", count
+				h.Alpha, h.Landscape, h.Count = alpha.on, side.landscape, count
 				out = append(out, DecodeCase{
-					ID:   fmt.Sprintf("gen/header/%s-%s-%d", alpha, side, count),
+					ID:   fmt.Sprintf("gen/header/%s-%s-%d", alpha.name, side.name, count),
 					Hash: generatedHash(h, nibble),
 				})
 			}
