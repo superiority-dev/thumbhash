@@ -32,7 +32,8 @@ func TestReferenceMatchesCases(t *testing.T) {
 	}
 
 	if got, want := Fingerprint(), ref.Value("fingerprint"); got != want {
-		t.Fatalf("images have fingerprint %s, but reference.txt is the reference's output for images with fingerprint %s; its header names the reference and the runtime that wrote it", got, want)
+		t.Fatalf("images have fingerprint %s, but reference.txt is the reference's output for images with "+
+			"fingerprint %s; its header names the reference and the runtime that wrote it", got, want)
 	}
 
 	cases := Cases()
@@ -100,7 +101,8 @@ func TestTies(t *testing.T) {
 		n++
 
 		if !evenHalf(r.Unrounded[0]) && !evenHalf(r.Unrounded[1]) {
-			t.Errorf("%s: component count inputs %v and %v, want one exactly on an even half", r.ID, r.Unrounded[0], r.Unrounded[1])
+			t.Errorf("%s: component count inputs %v and %v, want one exactly on an even half",
+				r.ID, r.Unrounded[0], r.Unrounded[1])
 		}
 	}
 
@@ -134,7 +136,8 @@ func TestUnroundedFitHash(t *testing.T) {
 		}
 
 		if got := len(r.Unrounded) - fixed; got != h.ACCount() || len(r.Hash) != h.HashLen() {
-			t.Errorf("%s: %d unrounded values after the fixed %d, header wants %d; hash %d bytes, header wants %d", r.ID, got, fixed, h.ACCount(), len(r.Hash), h.HashLen())
+			t.Errorf("%s: %d unrounded values after the fixed %d, header wants %d; hash %d bytes, header wants %d",
+				r.ID, got, fixed, h.ACCount(), len(r.Hash), h.HashLen())
 		}
 	}
 }
@@ -155,7 +158,8 @@ func TestDecodeMatchesCases(t *testing.T) {
 	cases := DecodeCases(ref)
 
 	if got, want := DecodeFingerprint(cases), decodeRef.Value("fingerprint"); got != want {
-		t.Fatalf("hashes have fingerprint %s, but decode.txt is the reference's output for hashes with fingerprint %s; its header names the reference and the runtime that wrote it", got, want)
+		t.Fatalf("hashes have fingerprint %s, but decode.txt is the reference's output for hashes with "+
+			"fingerprint %s; its header names the reference and the runtime that wrote it", got, want)
 	}
 
 	if len(decodeRef.Results) != len(cases) {

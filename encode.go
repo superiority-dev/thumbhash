@@ -28,7 +28,8 @@ func (e *Encoder) Encode(img image.Image) ([]byte, error) {
 	// A side past the int range wraps negative in Size, and is exact as a uint.
 	s := b.Size()
 	if uint(s.X) > MaxSize || uint(s.Y) > MaxSize {
-		return nil, fmt.Errorf("%w: %dx%d, need at most %dx%d", ErrImageTooLarge, uint(s.X), uint(s.Y), MaxSize, MaxSize)
+		return nil, fmt.Errorf("%w: %dx%d, need at most %dx%d",
+			ErrImageTooLarge, uint(s.X), uint(s.Y), MaxSize, MaxSize)
 	}
 
 	e.c.Pix = codec.Straight(e.c.Pix[:0], img)

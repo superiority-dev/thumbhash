@@ -111,7 +111,8 @@ func TestCacheConcurrent(t *testing.T) {
 					wrong++
 
 					if wrong <= maxReported {
-						t.Errorf("pass %d, goroutine %d, %s: hash %x, reference %x", pass, g, c.ID, hashes[g][i], ref.Results[i].Hash)
+						t.Errorf("pass %d, goroutine %d, %s: hash %x, reference %x",
+							pass, g, c.ID, hashes[g][i], ref.Results[i].Hash)
 					}
 				}
 			}

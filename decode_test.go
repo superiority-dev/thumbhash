@@ -221,7 +221,8 @@ func TestDecodeIntoSmall(t *testing.T) {
 		// Pixels for DecodedSize by DecodedSize, so only Rect can refuse.
 		dst := &image.NRGBA{Pix: bytes.Clone(full.Pix), Stride: full.Stride, Rect: r}
 
-		if _, err := DecodeInto(dst, tooShort); !errors.Is(err, ErrDestinationTooSmall) || !bytes.Equal(dst.Pix, full.Pix) {
+		_, err := DecodeInto(dst, tooShort)
+		if !errors.Is(err, ErrDestinationTooSmall) || !bytes.Equal(dst.Pix, full.Pix) {
 			t.Errorf("%v destination: error %v or dst changed; want ErrDestinationTooSmall", r, err)
 		}
 	}

@@ -141,7 +141,8 @@ func Render(dst *[4 * DecodedSize * DecodedSize]float64, hash []byte) (w, h int,
 
 			for j, v := range pval {
 				cx, cos := pcx[j]&cosMask, cosY[pcy[j]&cosMask]
-				xy0, xy1, xy2, xy3 := float64(cosX0[cx]*cos), float64(cosX1[cx]*cos), float64(cosX2[cx]*cos), float64(cosX3[cx]*cos)
+				xy0, xy1 := float64(cosX0[cx]*cos), float64(cosX1[cx]*cos)
+				xy2, xy3 := float64(cosX2[cx]*cos), float64(cosX3[cx]*cos)
 				p0 += float64(v * xy0)
 				p1 += float64(v * xy1)
 				p2 += float64(v * xy2)
