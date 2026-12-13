@@ -98,7 +98,8 @@ func TestDecodeConcurrent(t *testing.T) {
 }
 
 // TestDecodeShort requires an error, not a panic, for every hash cut short,
-// and [DecodeInto] to leave its destination unchanged.
+// [DecodeInto] to leave its destination unchanged, and [AspectRatio] to accept
+// five bytes.
 func TestDecodeShort(t *testing.T) {
 	decodeRef, err := testimage.DecodeReference()
 	if err != nil {
@@ -127,6 +128,10 @@ func TestDecodeShort(t *testing.T) {
 		if _, err := AspectRatio(hash); !errors.Is(err, ErrInvalidHash) {
 			t.Errorf("AspectRatio(%x): error %v, want ErrInvalidHash", hash, err)
 		}
+	}
+
+	if _, err := AspectRatio([]byte{0, 0, 0, 0, 0}); err != nil {
+		t.Errorf("AspectRatio of five bytes: %v", err)
 	}
 }
 
