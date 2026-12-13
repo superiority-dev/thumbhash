@@ -6,6 +6,8 @@ import (
 	"encoding/hex"
 	"math"
 	"testing"
+
+	"github.com/superiority-dev/thumbhash/internal/format"
 )
 
 // domainDigest is the SHA-256 of the big-endian bits of [Cos] at every argument
@@ -26,13 +28,13 @@ func TestCos(t *testing.T) {
 }
 
 // args returns every cosine argument the format produces: the encoder's
-// PI/n*c*(k+0.5) for n up to 100, then the decoder's PI/n*(k+0.5)*c for n up
-// to 32, with c below 7.
+// PI/n*c*(k+0.5) for n up to [format.MaxSize], then the decoder's
+// PI/n*(k+0.5)*c for n up to 32, with c below [format.LumLong].
 func args() []float64 {
 	var out []float64
 
-	for n := 1; n <= 100; n++ {
-		for c := range 7 {
+	for n := 1; n <= format.MaxSize; n++ {
+		for c := range format.LumLong {
 			for k := range n {
 				out = append(out, math.Pi/float64(n)*float64(c)*(float64(k)+0.5))
 			}
@@ -40,7 +42,7 @@ func args() []float64 {
 	}
 
 	for n := 1; n <= 32; n++ {
-		for c := range 7 {
+		for c := range format.LumLong {
 			for k := range n {
 				out = append(out, math.Pi/float64(n)*(float64(k)+0.5)*float64(c))
 			}

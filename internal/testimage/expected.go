@@ -28,14 +28,16 @@ func parseResult(line string) (Result, error) {
 		return Result{}, fmt.Errorf("want an ID, a hash and unrounded values, got %q", line)
 	}
 
-	hash, err := hex.DecodeString(f[1])
+	id, hexHash, values := f[0], f[1], f[2:]
+
+	hash, err := hex.DecodeString(hexHash)
 	if err != nil {
 		return Result{}, err
 	}
 
-	res := Result{ID: f[0], Hash: hash, Unrounded: make([]float64, len(f)-2)}
+	res := Result{ID: id, Hash: hash, Unrounded: make([]float64, len(values))}
 
-	for i, s := range f[2:] {
+	for i, s := range values {
 		v, err := strconv.ParseFloat(s, 64)
 		if err != nil {
 			return Result{}, err

@@ -55,12 +55,12 @@ func TestRenderMatchesSlow(t *testing.T) {
 func slowRender(hash []byte) (w, h int, vals []float64) {
 	hdr := format.Parse(hash)
 
-	lDC := float64(hdr.LDC) / 63
-	pDC := float64(hdr.PDC)/31.5 - 1
-	qDC := float64(hdr.QDC)/31.5 - 1
-	lScale := float64(hdr.LScale) / 31
-	pScale := float64(hdr.PScale) / 63
-	qScale := float64(hdr.QScale) / 63
+	lDC := float64(hdr.LDC) / format.MaxDC
+	pDC := float64(hdr.PDC)/(format.MaxDC/2.0) - 1
+	qDC := float64(hdr.QDC)/(format.MaxDC/2.0) - 1
+	lScale := float64(hdr.LScale) / format.MaxLScale
+	pScale := float64(hdr.PScale) / format.MaxPQScale
+	qScale := float64(hdr.QScale) / format.MaxPQScale
 
 	lx, ly := hdr.Components()
 
@@ -68,8 +68,8 @@ func slowRender(hash []byte) (w, h int, vals []float64) {
 	start := hdr.Len()
 
 	if hdr.Alpha {
-		aDC = float64(hdr.ADC) / 15
-		aScale = float64(hdr.AScale) / 15
+		aDC = float64(hdr.ADC) / format.MaxA
+		aScale = float64(hdr.AScale) / format.MaxA
 	}
 
 	// Each channel's AC coefficients, P and Q boosted by 1.25 to compensate for
@@ -80,8 +80,8 @@ func slowRender(hash []byte) (w, h int, vals []float64) {
 
 		for cy := range ny {
 			for cx := firstAC(cy); cx*ny < nx*(ny-cy); cx++ {
-				nibble := hash[start+index>>1] >> (4 * (index & 1)) & 15
-				ac = append(ac, (float64(nibble)/7.5-1)*scale)
+				nibble := hash[start+index>>1] >> (format.ACBits * (index & 1)) & format.MaxAC
+				ac = append(ac, (float64(nibble)/(format.MaxAC/2.0)-1)*scale)
 				index++
 			}
 		}

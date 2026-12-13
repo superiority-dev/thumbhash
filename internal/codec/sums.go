@@ -2,6 +2,9 @@ package codec
 
 import "fmt"
 
+// The most rows sumPair takes in its first column and in its second.
+const maxPairRowsA, maxPairRowsB = 4, 3
+
 // sumColumn returns, for each row r below rows, the sum over the w-wide channel
 // ch in pixel order of ch[i]*fx[x*cosStride+cx]*fy[r*h+y]; fy is exactly 1 on
 // row 0.

@@ -69,16 +69,16 @@ func (e *Encoder) Unrounded(pix []byte, w, h int) (vals []float64, hasAlpha bool
 	lDC, lScale := e.transform(e.l, w, h, nx, ny)
 	pDC, pScale, qDC, qScale := e.transformPQ(e.p, e.q, w, h)
 
-	// Scaled to each field's largest code: 63 for 6 bits, 31 for 5, 15 for 4.
-	vals = append(vals, 63*lDC, 31.5+float64(31.5*pDC), 31.5+float64(31.5*qDC), 31*lScale, 63*pScale, 63*qScale)
+	vals = append(vals, format.MaxDC*lDC, pqMid+float64(pqMid*pDC), pqMid+float64(pqMid*qDC), format.MaxLScale*lScale,
+		format.MaxPQScale*pScale, format.MaxPQScale*qScale)
 
 	if hasAlpha {
 		aDC, aScale := e.transform(e.a, w, h, format.ASide, format.ASide)
-		vals = append(vals, 15*aDC, 15*aScale)
+		vals = append(vals, format.MaxA*aDC, format.MaxA*aScale)
 	}
 
 	for _, f := range e.ac {
-		vals = append(vals, 15*f)
+		vals = append(vals, format.MaxAC*f)
 	}
 
 	e.vals = vals
@@ -147,7 +147,7 @@ func (e *Encoder) transform(ch []float64, w, h, nx, ny int) (dc, scale float64) 
 	e.acc = grow(e.acc, n)
 
 	for cx := 0; cx < nx; {
-		if next := cx + 1; rows[cx] <= 4 && next < nx && rows[next] <= 3 {
+		if next := cx + 1; rows[cx] <= maxPairRowsA && next < nx && rows[next] <= maxPairRowsB {
 			sa, sb := sumPair(ch, e.fx, e.fy, w, h, cx, rows[cx], rows[next])
 			place(e.acc, &rowStart, cx, rows[cx], &sa)
 			place(e.acc, &rowStart, next, rows[next], &sb)
@@ -239,7 +239,7 @@ func Quantize(vals []float64, w, h int, hasAlpha bool) []byte {
 	hash := hdr.Append(make([]byte, 0, n))[:n]
 
 	for i, f := range ac {
-		hash[hdr.Len()+i/2] |= byte(int(math.Round(f)) << (4 * (i & 1)))
+		hash[hdr.Len()+i/2] |= byte(int(math.Round(f)) << (format.ACBits * (i & 1)))
 	}
 
 	return hash

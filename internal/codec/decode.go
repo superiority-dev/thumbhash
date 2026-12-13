@@ -13,6 +13,14 @@ const DecodedSize = 32
 // at most 14, at 5 by 5.
 const acSlots, alphaACSlots = 32, 16
 
+// acMid stands for zero in an AC value: a code c holds c/acMid - 1, times its
+// channel's scale.
+const acMid = format.MaxAC / 2.0
+
+// pqBoost scales up the P and Q coefficients to make up for their
+// quantization.
+const pqBoost = 1.25
+
 // coefficients holds one channel's AC coefficients: n of them, with values vals
 // at columns cx and rows cy.
 type coefficients struct {
@@ -32,13 +40,12 @@ func (c *coefficients) add(cx, cy int, v float64) {
 func Render(dst *[4 * DecodedSize * DecodedSize]float64, hash []byte) (w, h int, vals []float64) {
 	hdr := format.Parse(hash)
 
-	// Each field's code over its largest: 63 for 6 bits, 31 for 5, 15 for 4.
-	lDC := float64(hdr.LDC) / 63
-	pDC := float64(hdr.PDC)/31.5 - 1
-	qDC := float64(hdr.QDC)/31.5 - 1
-	lScale := float64(hdr.LScale) / 31
-	pScale := float64(hdr.PScale) / 63
-	qScale := float64(hdr.QScale) / 63
+	lDC := float64(hdr.LDC) / format.MaxDC
+	pDC := float64(hdr.PDC)/pqMid - 1
+	qDC := float64(hdr.QDC)/pqMid - 1
+	lScale := float64(hdr.LScale) / format.MaxLScale
+	pScale := float64(hdr.PScale) / format.MaxPQScale
+	qScale := float64(hdr.QScale) / format.MaxPQScale
 
 	lx, ly := hdr.Components()
 
@@ -46,28 +53,27 @@ func Render(dst *[4 * DecodedSize * DecodedSize]float64, hash []byte) (w, h int,
 	start := hdr.Len()
 
 	if hdr.Alpha {
-		aDC = float64(hdr.ADC) / 15
-		aScale = float64(hdr.AScale) / 15
+		aDC = float64(hdr.ADC) / format.MaxA
+		aScale = float64(hdr.AScale) / format.MaxA
 	}
 
-	// Each channel's AC coefficients in the reference's order, P and Q boosted
-	// by 1.25 to compensate for quantization.
+	// Each channel's AC coefficients in the reference's order.
 	var l, p, q, a coefficients
 
 	index := 0
 	read := func(c *coefficients, nx, ny int, scale float64) {
 		for cy := range ny {
 			for cx := firstAC(cy); cx*ny < nx*(ny-cy); cx++ {
-				nibble := hash[start+index>>1] >> (4 * (index & 1)) & 15
-				c.add(cx, cy, (float64(nibble)/7.5-1)*scale)
+				nibble := hash[start+index>>1] >> (format.ACBits * (index & 1)) & format.MaxAC
+				c.add(cx, cy, (float64(nibble)/acMid-1)*scale)
 				index++
 			}
 		}
 	}
 
 	read(&l, lx, ly, lScale)
-	read(&p, format.PQSide, format.PQSide, pScale*1.25)
-	read(&q, format.PQSide, format.PQSide, qScale*1.25)
+	read(&p, format.PQSide, format.PQSide, pScale*pqBoost)
+	read(&q, format.PQSide, format.PQSide, qScale*pqBoost)
 
 	if hdr.Alpha {
 		read(&a, format.ASide, format.ASide, aScale)

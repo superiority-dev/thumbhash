@@ -1,7 +1,6 @@
 package testimage
 
 import (
-	"encoding/binary"
 	"image"
 	"image/color"
 )
@@ -108,13 +107,13 @@ func noise16(kind imageKind, size image.Point) func() image.Image {
 			img := image.NewRGBA64(b)
 
 			// Premultiplied, so no color channel exceeds alpha.
-			for i := 0; i < len(img.Pix); i += 8 {
-				a := r.word()
-				for c := range 3 {
-					binary.BigEndian.PutUint16(img.Pix[i+2*c:], uint16(uint32(r.word())%(uint32(a)+1)))
+			for y := range size.Y {
+				for x := range size.X {
+					a := r.word()
+					channel := func() uint16 { return uint16(uint32(r.word()) % (uint32(a) + 1)) }
+					red, green, blue := channel(), channel(), channel()
+					img.SetRGBA64(x, y, color.RGBA64{R: red, G: green, B: blue, A: a})
 				}
-
-				binary.BigEndian.PutUint16(img.Pix[i+6:], a)
 			}
 
 			return img

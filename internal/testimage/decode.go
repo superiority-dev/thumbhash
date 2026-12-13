@@ -137,12 +137,12 @@ func DecodeFingerprint(cases []DecodeCase) string {
 
 func generated() []DecodeCase {
 	r := newSplitMix(headerSeed)
-	nibble := func() uint8 { return r.byte() & 15 }
+	nibble := func() uint8 { return r.byte() & format.MaxAC }
 
 	var out []DecodeCase
 
-	// Every luminance component count, 0 to 7, in both orientations, with
-	// and without alpha.
+	// Every luminance component count, 0 to format.MaxCount, in both
+	// orientations, with and without alpha.
 	alphaCases := []struct {
 		name string
 		on   bool
@@ -154,7 +154,7 @@ func generated() []DecodeCase {
 
 	for _, alpha := range alphaCases {
 		for _, side := range sides {
-			for count := range uint8(8) {
+			for count := range uint8(format.MaxCount + 1) {
 				h := randomHeader(r)
 				h.Alpha, h.Landscape, h.Count = alpha.on, side.landscape, count
 				out = append(out, DecodeCase{
@@ -171,9 +171,9 @@ func generated() []DecodeCase {
 // randomHeader draws every header field from r, each within its bit width.
 func randomHeader(r *splitMix) format.Header {
 	return format.Header{
-		LDC: r.byte() & 63, PDC: r.byte() & 63, QDC: r.byte() & 63,
-		LScale: r.byte() & 31, PScale: r.byte() & 63, QScale: r.byte() & 63,
-		Count: r.byte() & 7, ADC: r.byte() & 15, AScale: r.byte() & 15,
+		LDC: r.byte() & format.MaxDC, PDC: r.byte() & format.MaxDC, QDC: r.byte() & format.MaxDC,
+		LScale: r.byte() & format.MaxLScale, PScale: r.byte() & format.MaxPQScale, QScale: r.byte() & format.MaxPQScale,
+		Count: r.byte() & format.MaxCount, ADC: r.byte() & format.MaxA, AScale: r.byte() & format.MaxA,
 		Alpha: r.byte()&1 == 1, Landscape: r.byte()&1 == 1,
 	}
 }
@@ -185,7 +185,7 @@ func generatedHash(h format.Header, nibble func() uint8) []byte {
 	for i, n := 0, h.ACCount(); i < n; i += 2 {
 		b := nibble()
 		if i+1 < n {
-			b |= nibble() << 4
+			b |= nibble() << format.ACBits
 		}
 
 		out = append(out, b)

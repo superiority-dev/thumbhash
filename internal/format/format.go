@@ -19,14 +19,47 @@ const (
 	ASide         = 5
 )
 
+// The header's field widths in bits, and each field's offset in the 24-bit
+// word of the first three bytes, the 16-bit word of the next two, or the alpha
+// byte.
+const (
+	dcBits      = 6
+	lScaleBits  = 5
+	pqScaleBits = 6
+	countBits   = 3
+	aBits       = 4
+
+	pdcAt       = dcBits
+	qdcAt       = pdcAt + dcBits
+	lScaleAt    = qdcAt + dcBits
+	alphaAt     = lScaleAt + lScaleBits
+	pScaleAt    = countBits
+	qScaleAt    = pScaleAt + pqScaleBits
+	landscapeAt = qScaleAt + pqScaleBits
+	aScaleAt    = aBits
+)
+
+// ACBits is the width of each AC value, packed two to a byte after the header.
+const ACBits = 4
+
+// The largest value of each header field and of an AC value.
+const (
+	MaxDC      = 1<<dcBits - 1 // LDC, PDC, QDC
+	MaxLScale  = 1<<lScaleBits - 1
+	MaxPQScale = 1<<pqScaleBits - 1
+	MaxCount   = 1<<countBits - 1
+	MaxA       = 1<<aBits - 1 // ADC, AScale
+	MaxAC      = 1<<ACBits - 1
+)
+
 // Header is the start of a hash. L is luminance, P and Q are color, A is
 // alpha; each channel has an average (DC) and a scale for its coefficients.
 type Header struct {
-	LDC, PDC, QDC    uint8 // 6 bits each
-	LScale           uint8 // 5 bits
-	PScale, QScale   uint8 // 6 bits each
-	Count            uint8 // 3 bits: L components on the shorter side
-	ADC, AScale      uint8 // 4 bits each, alpha only
+	LDC, PDC, QDC    uint8
+	LScale           uint8
+	PScale, QScale   uint8
+	Count            uint8 // L components on the shorter side
+	ADC, AScale      uint8 // alpha only
 	Alpha, Landscape bool
 }
 
@@ -37,19 +70,19 @@ func Parse(hash []byte) Header {
 	h16 := uint32(hash[3]) | uint32(hash[4])<<8
 
 	h := Header{
-		LDC:       uint8(h24 & 63),
-		PDC:       uint8(h24 >> 6 & 63),
-		QDC:       uint8(h24 >> 12 & 63),
-		LScale:    uint8(h24 >> 18 & 31),
-		Alpha:     h24>>23 != 0,
-		Count:     uint8(h16 & 7),
-		PScale:    uint8(h16 >> 3 & 63),
-		QScale:    uint8(h16 >> 9 & 63),
-		Landscape: h16>>15 != 0,
+		LDC:       uint8(h24 & MaxDC),
+		PDC:       uint8(h24 >> pdcAt & MaxDC),
+		QDC:       uint8(h24 >> qdcAt & MaxDC),
+		LScale:    uint8(h24 >> lScaleAt & MaxLScale),
+		Alpha:     h24>>alphaAt != 0,
+		Count:     uint8(h16 & MaxCount),
+		PScale:    uint8(h16 >> pScaleAt & MaxPQScale),
+		QScale:    uint8(h16 >> qScaleAt & MaxPQScale),
+		Landscape: h16>>landscapeAt != 0,
 	}
 
 	if h.Alpha && len(hash) > MinLen {
-		h.ADC, h.AScale = hash[5]&15, hash[5]>>4
+		h.ADC, h.AScale = hash[MinLen]&MaxA, hash[MinLen]>>aScaleAt
 	}
 
 	return h
@@ -57,12 +90,13 @@ func Parse(hash []byte) Header {
 
 // Append packs h onto the end of dst.
 func (h Header) Append(dst []byte) []byte {
-	h24 := uint32(h.LDC) | uint32(h.PDC)<<6 | uint32(h.QDC)<<12 | uint32(h.LScale)<<18 | bit(h.Alpha)<<23
-	h16 := uint32(h.Count) | uint32(h.PScale)<<3 | uint32(h.QScale)<<9 | bit(h.Landscape)<<15
+	h24 := uint32(h.LDC) | uint32(h.PDC)<<pdcAt | uint32(h.QDC)<<qdcAt |
+		uint32(h.LScale)<<lScaleAt | bit(h.Alpha)<<alphaAt
+	h16 := uint32(h.Count) | uint32(h.PScale)<<pScaleAt | uint32(h.QScale)<<qScaleAt | bit(h.Landscape)<<landscapeAt
 	dst = append(dst, byte(h24), byte(h24>>8), byte(h24>>16), byte(h16), byte(h16>>8))
 
 	if h.Alpha {
-		dst = append(dst, h.ADC|h.AScale<<4)
+		dst = append(dst, h.ADC|h.AScale<<aScaleAt)
 	}
 
 	return dst
@@ -77,7 +111,7 @@ func (h Header) Len() int {
 	return MinLen
 }
 
-// HashLen returns the full hash length: the header, then 4 bits per
+// HashLen returns the full hash length: the header, then [ACBits] bits per
 // coefficient.
 func (h Header) HashLen() int {
 	return h.Len() + (h.ACCount()+1)/2

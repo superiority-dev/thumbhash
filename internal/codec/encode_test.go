@@ -229,15 +229,17 @@ func (e *Encoder) slowUnrounded(pix []byte, w, h int) (vals []float64, hasAlpha 
 	pDC, pScale := e.slowTransform(e.p, w, h, format.PQSide, format.PQSide)
 	qDC, qScale := e.slowTransform(e.q, w, h, format.PQSide, format.PQSide)
 
-	vals = append(vals, 63*lDC, 31.5+float64(31.5*pDC), 31.5+float64(31.5*qDC), 31*lScale, 63*pScale, 63*qScale)
+	vals = append(vals, format.MaxDC*lDC, format.MaxDC/2.0+float64(format.MaxDC/2.0*pDC),
+		format.MaxDC/2.0+float64(format.MaxDC/2.0*qDC), format.MaxLScale*lScale, format.MaxPQScale*pScale,
+		format.MaxPQScale*qScale)
 
 	if hasAlpha {
 		aDC, aScale := e.slowTransform(e.a, w, h, format.ASide, format.ASide)
-		vals = append(vals, 15*aDC, 15*aScale)
+		vals = append(vals, format.MaxA*aDC, format.MaxA*aScale)
 	}
 
 	for _, f := range e.ac {
-		vals = append(vals, 15*f)
+		vals = append(vals, format.MaxAC*f)
 	}
 
 	e.vals = vals
