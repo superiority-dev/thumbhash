@@ -52,7 +52,7 @@ func TestDecodeReference(t *testing.T) {
 	}
 }
 
-// TestDecodeConcurrent requires Decode to return the reference's images when
+// TestDecodeConcurrent requires [Decode] to return the reference's images when
 // called from several goroutines at once, none sharing memory with a later
 // call's.
 func TestDecodeConcurrent(t *testing.T) {
@@ -98,7 +98,7 @@ func TestDecodeConcurrent(t *testing.T) {
 }
 
 // TestDecodeShort requires an error, not a panic, for every hash cut short,
-// and DecodeInto to leave its destination unchanged.
+// and [DecodeInto] to leave its destination unchanged.
 func TestDecodeShort(t *testing.T) {
 	decodeRef, err := testimage.DecodeReference()
 	if err != nil {
@@ -128,9 +128,9 @@ func TestDecodeShort(t *testing.T) {
 	}
 }
 
-// TestDecodeIntoMatchesDecode requires DecodeInto to write exactly what Decode
-// returns, at dst's top left corner through dst's stride, and to leave every
-// other pixel of dst alone.
+// TestDecodeIntoMatchesDecode requires [DecodeInto] to write exactly what
+// [Decode] returns, at dst's top left corner through dst's stride, and to leave
+// every other pixel of dst alone.
 func TestDecodeIntoMatchesDecode(t *testing.T) {
 	decodeRef, err := testimage.DecodeReference()
 	if err != nil {
@@ -164,8 +164,9 @@ func TestDecodeIntoMatchesDecode(t *testing.T) {
 	}
 }
 
-// TestDecodeIntoConcurrent requires DecodeInto to write the reference's images
-// when called from several goroutines at once, each into its own destination.
+// TestDecodeIntoConcurrent requires [DecodeInto] to write the reference's
+// images when called from several goroutines at once, each into its own
+// destination.
 func TestDecodeIntoConcurrent(t *testing.T) {
 	decodeRef, err := testimage.DecodeReference()
 	if err != nil {
@@ -206,8 +207,9 @@ func TestDecodeIntoConcurrent(t *testing.T) {
 	wg.Wait()
 }
 
-// TestDecodeIntoSmall requires ErrDestinationTooSmall for a destination under
-// DecodedSize pixels on either side, whatever the hash, and dst left unchanged.
+// TestDecodeIntoSmall requires [ErrDestinationTooSmall] for a destination under
+// [DecodedSize] pixels on either side, whatever the hash, and dst left
+// unchanged.
 func TestDecodeIntoSmall(t *testing.T) {
 	tooShort := make([]byte, format.MinLen)
 	full := filled(image.Rect(0, 0, DecodedSize, DecodedSize))
@@ -228,7 +230,7 @@ func TestDecodeIntoSmall(t *testing.T) {
 	}
 }
 
-// TestDecodeIntoWide requires DecodeInto to write at the top left corner of a
+// TestDecodeIntoWide requires [DecodeInto] to write at the top left corner of a
 // destination with a side past the int range, which Size wraps negative.
 func TestDecodeIntoWide(t *testing.T) {
 	decodeRef, err := testimage.DecodeReference()
@@ -281,8 +283,8 @@ func TestDecodeIntoAllocs(t *testing.T) {
 	}
 }
 
-// FuzzDecode requires Decode, DecodeInto and AspectRatio to agree on which
-// hashes they accept, and Decode and DecodeInto on the pixels.
+// FuzzDecode requires [Decode], [DecodeInto] and [AspectRatio] to agree on
+// which hashes they accept, and [Decode] and [DecodeInto] on the pixels.
 func FuzzDecode(f *testing.F) {
 	decodeRef, err := testimage.DecodeReference()
 	if err != nil {

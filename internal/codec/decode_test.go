@@ -10,8 +10,8 @@ import (
 	"github.com/superiority-dev/thumbhash/internal/testimage"
 )
 
-// TestRenderMatchesSlow requires Render to equal slowRender bit for bit, on the
-// decode fixture's hashes and on random ones.
+// TestRenderMatchesSlow requires [Render] to equal slowRender bit for bit, on
+// the decode fixture's hashes and on random ones.
 func TestRenderMatchesSlow(t *testing.T) {
 	decodeRef, err := testimage.DecodeReference()
 	if err != nil {
@@ -50,8 +50,8 @@ func TestRenderMatchesSlow(t *testing.T) {
 	}
 }
 
-// slowRender is Render computed one pixel at a time, with its own cosines: the
-// oracle Render is checked against.
+// slowRender is [Render] computed one pixel at a time, with its own cosines:
+// the oracle [Render] is checked against.
 func slowRender(hash []byte) (w, h int, vals []float64) {
 	hdr := format.Parse(hash)
 

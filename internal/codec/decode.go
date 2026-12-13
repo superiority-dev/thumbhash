@@ -6,7 +6,7 @@ import (
 	"github.com/superiority-dev/thumbhash/internal/format"
 )
 
-// DecodedSize is the longer side of every image Render decodes.
+// DecodedSize is the longer side of every image [Render] decodes.
 const DecodedSize = 32
 
 // Room for one channel's AC coefficients: L has at most 27, at 7 by 7, and A

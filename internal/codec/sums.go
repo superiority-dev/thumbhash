@@ -128,8 +128,8 @@ func sumColumn(ch, fx, fy []float64, w, h, cx, rows int) (s [maxRows]float64) {
 
 // sumPair is sumColumn for column cx with rowsA rows and column cx+1 with rowsB
 // rows in one pass, for the six pairs of row counts transform forms at every
-// size up to format.MaxSize: 2 and 1, 2 and 2, 3 and 2, 3 and 3, 4 and 2, and 4
-// and 3. It panics on any other pair.
+// size up to [format.MaxSize]: 2 and 1, 2 and 2, 3 and 2, 3 and 3, 4 and 2, and
+// 4 and 3. It panics on any other pair.
 func sumPair(ch, fx, fy []float64, w, h, cx, rowsA, rowsB int) (sa, sb [maxRows]float64) {
 	colA, colB := cx&cosMask, (cx+1)&cosMask
 
@@ -259,7 +259,7 @@ func sumPair(ch, fx, fy []float64, w, h, cx, rowsA, rowsB int) (sa, sb [maxRows]
 }
 
 // sumPQ is sumColumn over the P and Q channels at once, for at most
-// format.PQSide rows.
+// [format.PQSide] rows.
 func sumPQ(p, q, fx, fy []float64, w, h, cx, rows int) (sp, sq [maxRows]float64) {
 	col := cx & cosMask
 

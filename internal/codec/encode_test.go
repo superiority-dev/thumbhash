@@ -15,8 +15,8 @@ import (
 	"github.com/superiority-dev/thumbhash/internal/testimage"
 )
 
-// TestUnroundedEverySize requires Unrounded to run without a panic at every
-// accepted size, opaque and with alpha, through the full kernels.
+// TestUnroundedEverySize requires [Encoder.Unrounded] to run without a panic at
+// every accepted size, opaque and with alpha, through the full kernels.
 func TestUnroundedEverySize(t *testing.T) {
 	if raceEnabled {
 		t.Skip("skipped under -race; TestTransformPairs covers the kernel dispatch")
@@ -44,10 +44,10 @@ func TestUnroundedEverySize(t *testing.T) {
 	}
 }
 
-// TestUnroundedMatchesSlow requires Unrounded to equal slowUnrounded bit for
-// bit, on the test images and on random ones.
+// TestUnroundedMatchesSlow requires [Encoder.Unrounded] to equal slowUnrounded
+// bit for bit, on the test images and on random ones.
 func TestUnroundedMatchesSlow(t *testing.T) {
-	// Each side keeps its Encoder across images, as a caller reuses one.
+	// Each side keeps its [Encoder] across images, as a caller reuses one.
 	var fast, slow Encoder
 
 	check := func(id string, img image.Image) {
@@ -142,7 +142,7 @@ func TestTransformPairs(t *testing.T) {
 	}
 }
 
-// randomImages yields n seeded images of random sizes up to format.MaxSize
+// randomImages yields n seeded images of random sizes up to [format.MaxSize]
 // square, each named for its alpha: opaque, any, 0 or 255, or one of 0, 1,
 // 254 and 255.
 func randomImages(n int) iter.Seq2[string, *image.NRGBA] {
@@ -177,8 +177,8 @@ func randomImages(n int) iter.Seq2[string, *image.NRGBA] {
 	}
 }
 
-// slowUnrounded is Unrounded computed one coefficient at a time over every
-// pixel: the oracle Unrounded is checked against.
+// slowUnrounded is [Encoder.Unrounded] computed one coefficient at a time over
+// every pixel: the oracle [Encoder.Unrounded] is checked against.
 func (e *Encoder) slowUnrounded(pix []byte, w, h int) ([]float64, bool) {
 	n := w * h
 

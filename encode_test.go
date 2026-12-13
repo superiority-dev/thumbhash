@@ -15,7 +15,7 @@ import (
 )
 
 // TestEncodeReference requires every value the encoder rounds, and every hash,
-// to equal the reference's bit for bit, and no hash Encode returns to share
+// to equal the reference's bit for bit, and no hash [Encode] returns to share
 // memory with a later call's.
 func TestEncodeReference(t *testing.T) {
 	ref, err := testimage.Reference()
@@ -73,7 +73,7 @@ func TestEncodeReference(t *testing.T) {
 	}
 }
 
-// TestEncodeConcurrent requires Encode to return the reference's hashes when
+// TestEncodeConcurrent requires [Encode] to return the reference's hashes when
 // called from several goroutines at once.
 func TestEncodeConcurrent(t *testing.T) {
 	ref, err := testimage.Reference()
@@ -103,9 +103,9 @@ func TestEncodeConcurrent(t *testing.T) {
 	wg.Wait()
 }
 
-// TestEncodeSize requires ErrEmptyImage for an image with no pixels, even when
-// its other side is too large, ErrImageTooLarge past MaxSize, and no error at
-// 1x1 and at MaxSize by MaxSize.
+// TestEncodeSize requires [ErrEmptyImage] for an image with no pixels, even
+// when its other side is too large, [ErrImageTooLarge] past [MaxSize], and no
+// error at 1x1 and at [MaxSize] by [MaxSize].
 func TestEncodeSize(t *testing.T) {
 	// The last four wrap in Size: Min past Max to 1x1, a side past the int range
 	// negative.
@@ -160,8 +160,8 @@ func TestEncodeAllocs(t *testing.T) {
 	}
 }
 
-// FuzzEncode requires Encode to accept exactly the sizes up to MaxSize, to
-// return a hash Decode accepts, and to read NRGBA and RGBA as At does, at any
+// FuzzEncode requires [Encode] to accept exactly the sizes up to [MaxSize], to
+// return a hash [Decode] accepts, and to read NRGBA and RGBA as At does, at any
 // origin.
 func FuzzEncode(f *testing.F) {
 	f.Add(int8(0), int8(0), uint8(1), uint8(1), []byte{1, 2, 3, 255})
@@ -208,5 +208,5 @@ func FuzzEncode(f *testing.F) {
 	})
 }
 
-// atOnly hides an image's type, so Encode reads it through At.
+// atOnly hides an image's type, so [Encode] reads it through At.
 type atOnly struct{ image.Image }

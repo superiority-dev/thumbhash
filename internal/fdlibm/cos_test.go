@@ -8,12 +8,12 @@ import (
 	"testing"
 )
 
-// domainDigest is the SHA-256 of the big-endian bits of Cos at every argument
+// domainDigest is the SHA-256 of the big-endian bits of [Cos] at every argument
 // [args] returns, in order. Every build target must reproduce it.
 const domainDigest = "3f888717e4e5047c3a9617a482f09518b44b68d6f025514c647667496304d8c9"
 
-// TestCos requires Cos to return the same bits on every build target, at every
-// argument the format produces.
+// TestCos requires [Cos] to return the same bits on every build target, at
+// every argument the format produces.
 func TestCos(t *testing.T) {
 	h := sha256.New()
 	for _, x := range args() {

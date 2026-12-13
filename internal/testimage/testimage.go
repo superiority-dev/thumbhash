@@ -116,8 +116,9 @@ var (
 	offsetSize        = image.Pt(16, 16)
 )
 
-// Case is one test image. Its ID is "<family>/<variant>/<width>x<height>",
-// and the variant may itself contain slashes.
+// Case is one test image. Its [Case.ID] is
+// "<family>/<variant>/<width>x<height>", and the variant may itself contain
+// slashes.
 type Case struct {
 	ID    string
 	build func() image.Image
@@ -128,7 +129,7 @@ func (c Case) Image() image.Image {
 	return c.build()
 }
 
-// Lookup returns the case with the given ID.
+// Lookup returns the case with the given [Case.ID].
 func Lookup(id string) (Case, bool) {
 	cases := Cases()
 	if i := slices.IndexFunc(cases, func(c Case) bool { return c.ID == id }); i >= 0 {
@@ -138,7 +139,7 @@ func Lookup(id string) (Case, bool) {
 	return Case{}, false
 }
 
-// Fingerprint returns the SHA-256 of every case ID, size and reference input.
+// Fingerprint returns the SHA-256 of every [Case.ID], size and reference input.
 func Fingerprint() string {
 	h := sha256.New()
 
@@ -252,8 +253,8 @@ func Cases() []Case {
 }
 
 // Straight returns img's pixels in row order as the 8-bit straight RGBA that
-// [color.NRGBAModel] converts each one to. That is the input the reference
-// encoder takes.
+// [image/color.NRGBAModel] converts each one to. That is the input the
+// reference encoder takes.
 func Straight(img image.Image) []byte {
 	b := img.Bounds()
 	out := make([]byte, 0, 4*b.Dx()*b.Dy())

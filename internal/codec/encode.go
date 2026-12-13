@@ -31,11 +31,12 @@ var opaqueWeighted = func() (t [256]float64) {
 	return t
 }()
 
-// An Encoder holds the memory Unrounded reuses between calls. The zero value
-// is ready to use. An Encoder should be used by one goroutine at a time.
+// An Encoder holds the memory [Encoder.Unrounded] reuses between calls. The
+// zero value is ready to use. An Encoder should be used by one goroutine at a
+// time.
 type Encoder struct {
-	// Pix is the straight RGBA of the image being encoded, for Straight to
-	// fill and Unrounded to read.
+	// Pix is the straight RGBA of the image being encoded, for [Straight] to
+	// fill and [Encoder.Unrounded] to read.
 	Pix []byte
 
 	l, p, q, a []float64 // luminance, yellow-blue, red-green, alpha: one value a pixel
@@ -163,7 +164,7 @@ func (e *Encoder) transform(ch []float64, w, h, nx, ny int) (dc, scale float64) 
 	return e.normalize(e.acc, w*h)
 }
 
-// transformPQ is transform for the P and Q channels, both at format.PQSide
+// transformPQ is transform for the P and Q channels, both at [format.PQSide]
 // components a side.
 func (e *Encoder) transformPQ(p, q []float64, w, h int) (pDC, pScale, qDC, qScale float64) {
 	var rows, at [maxRows]int
@@ -209,9 +210,9 @@ func (e *Encoder) normalize(acc []float64, n int) (dc, scale float64) {
 	return dc, scale
 }
 
-// Quantize rounds and packs the values Unrounded returns for a w by h image
-// into a hash: a five-byte header, a sixth byte for alpha, then the AC values
-// four bits each, two to a byte, low half first.
+// Quantize rounds and packs the values [Encoder.Unrounded] returns for a w by h
+// image into a hash: a five-byte header, a sixth byte for alpha, then the AC
+// values four bits each, two to a byte, low half first.
 func Quantize(vals []float64, w, h int, hasAlpha bool) []byte {
 	round := func(i int) int { return int(math.Round(vals[i])) }
 
@@ -245,9 +246,9 @@ func Quantize(vals []float64, w, h int, hasAlpha bool) []byte {
 }
 
 // luminanceComponents returns luminance's component counts for a w by h image
-// and the values they are rounded from: format.LumLong, or format.LumLongAlpha
-// with alpha, times each side over the longer side. Each count is at least
-// format.MinComponents.
+// and the values they are rounded from: [format.LumLong], or
+// [format.LumLongAlpha] with alpha, times each side over the longer side. Each
+// count is at least [format.MinComponents].
 func luminanceComponents(w, h int, hasAlpha bool) (rx, ry float64, nx, ny int) {
 	limit := float64(format.LumLong)
 	if hasAlpha {

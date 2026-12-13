@@ -17,9 +17,9 @@ var reciprocals = func() (t [256]float64) {
 	return t
 }()
 
-// Straight appends img's pixels to dst in row order, each as the 8-bit
-// straight RGBA that [color.NRGBAModel] converts it to. It reads NRGBA, RGBA
-// and YCbCr images from their pixel slices, and any other image through At.
+// Straight appends img's pixels to dst in row order, each as the 8-bit straight
+// RGBA that [image/color.NRGBAModel] converts it to. It reads NRGBA, RGBA and
+// YCbCr images from their pixel slices, and any other image through At.
 func Straight(dst []byte, img image.Image) []byte {
 	b := img.Bounds()
 	if b.Empty() {
@@ -106,9 +106,10 @@ func Straight(dst []byte, img image.Image) []byte {
 	return dst
 }
 
-// unpremultiply sets dst to the color.NRGBA that color.NRGBAModel returns
-// for the color.RGBA src: each color c becomes c*0x101*0xffff/(a*0x101)>>8,
-// which is c*0xffff/a>>8 since 0x101 divides out.
+// unpremultiply sets dst to the [image/color.NRGBA] that
+// [image/color.NRGBAModel] returns for the [image/color.RGBA] src: each color c
+// becomes c*0x101*0xffff/(a*0x101)>>8, which is c*0xffff/a>>8 since 0x101
+// divides out.
 func unpremultiply(dst, src *[4]byte) {
 	switch a := src[3]; a {
 	case 0xff:

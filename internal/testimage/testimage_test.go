@@ -9,8 +9,8 @@ import (
 	"github.com/superiority-dev/thumbhash/internal/format"
 )
 
-// TestLookup requires Lookup to find every case by its ID, and nothing for an
-// ID no case has.
+// TestLookup requires [Lookup] to find every case by its [Case.ID], and nothing
+// for a [Case.ID] no case has.
 func TestLookup(t *testing.T) {
 	for _, want := range Cases() {
 		if c, ok := Lookup(want.ID); !ok || c.ID != want.ID {
@@ -48,9 +48,9 @@ func TestReferenceMatchesCases(t *testing.T) {
 	}
 }
 
-// TestCases requires every case ID to be unique, free of white space and to
-// end in its image's size, and every image to be within format.MaxSize on each
-// side with four straight bytes a pixel.
+// TestCases requires every [Case.ID] to be unique, free of white space and to
+// end in its image's size, and every image to be within [format.MaxSize] on
+// each side with four straight bytes a pixel.
 func TestCases(t *testing.T) {
 	seen := map[string]bool{}
 

@@ -9,7 +9,7 @@ import (
 )
 
 // TestHeader requires every test hash, encoded or generated, to pack its
-// header back to the same bytes and to be HashLen bytes long.
+// header back to the same bytes and to be [format.Header.HashLen] bytes long.
 func TestHeader(t *testing.T) {
 	decodeRef, err := testimage.DecodeReference()
 	if err != nil {

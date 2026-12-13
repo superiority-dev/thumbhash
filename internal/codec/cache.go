@@ -8,7 +8,7 @@ import (
 	"github.com/superiority-dev/thumbhash/internal/format"
 )
 
-// A pixel's cosines along x take cosStride slots: format.LumLong of them,
+// A pixel's cosines along x take cosStride slots: [format.LumLong] of them,
 // padded to a power of two so cosMask keeps any index inside the row.
 const (
 	cosStride = 8
@@ -23,7 +23,7 @@ var (
 	decodeCache [DecodedSize + 1]atomic.Pointer[decodeTables]
 )
 
-// cosines holds one side length's cosines for format.LumLong components, x
+// cosines holds one side length's cosines for [format.LumLong] components, x
 // padded to cosStride a pixel.
 type cosines struct{ x, y []float64 }
 
@@ -33,7 +33,7 @@ type decodeTables struct {
 }
 
 // encodeCosines returns the encoder's cosines for side n: x[i*cosStride+c] and
-// y[c*n+i] are both the cosine of math.Pi/n*c*(i+0.5), multiplied in that
+// y[c*n+i] are both the cosine of [math.Pi]/n*c*(i+0.5), multiplied in that
 // order.
 func encodeCosines(n int) *cosines {
 	if t := encodeCache[n].Load(); t != nil {
@@ -56,7 +56,7 @@ func encodeCosines(n int) *cosines {
 }
 
 // decodeCosines returns the decoder's cosines for side n: x[i][c] is the
-// cosine of math.Pi/n*(i+0.5)*c, multiplied in that order, and y[i][c] is
+// cosine of [math.Pi]/n*(i+0.5)*c, multiplied in that order, and y[i][c] is
 // twice it.
 func decodeCosines(n int) *decodeTables {
 	if t := decodeCache[n].Load(); t != nil {

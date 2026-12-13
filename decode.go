@@ -61,7 +61,7 @@ func DecodeInto(dst *image.NRGBA, hash []byte) (image.Rectangle, error) {
 
 // AspectRatio returns the width over the height of the image hash was made
 // from, approximately: a hash keeps the shorter side over the longer rounded
-// to sevenths, or to fifths for an image with alpha, and Encode never stores
+// to sevenths, or to fifths for an image with alpha, and [Encode] never stores
 // less than 1/7, or 1/5 with alpha. A hash storing 0 gives 0 for a portrait
 // and +Inf for a landscape. It returns [ErrInvalidHash] if hash is shorter
 // than five bytes.

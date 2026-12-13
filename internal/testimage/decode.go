@@ -28,16 +28,17 @@ type DecodeResult struct {
 	Hash []byte
 	W, H int
 
-	// Ratio is the aspect ratio the reference returns for Hash.
+	// Ratio is the aspect ratio the reference returns for [DecodeResult.Hash].
 	Ratio float64
 
-	// RGBA is the SHA-256 of the decoded bytes, Values that of the value
-	// each byte was truncated from, as big-endian float64 bits. The values
+	// RGBA is the SHA-256 of the decoded bytes, [DecodeResult.Values] that of the
+	// value each byte was truncated from, as big-endian float64 bits. The values
 	// are those of the runtime the file names; another runtime may differ.
 	RGBA, Values string
 }
 
-// MatchesRGBA reports whether the decoded bytes pix have the SHA-256 in RGBA.
+// MatchesRGBA reports whether the decoded bytes pix have the SHA-256 in
+// [DecodeResult.RGBA].
 func (r DecodeResult) MatchesRGBA(pix []byte) bool {
 	sum := sha256.Sum256(pix)
 
@@ -45,7 +46,7 @@ func (r DecodeResult) MatchesRGBA(pix []byte) bool {
 }
 
 // MatchesValues reports whether vals, the values the decoded bytes are
-// truncated from, have the SHA-256 in Values.
+// truncated from, have the SHA-256 in [DecodeResult.Values].
 func (r DecodeResult) MatchesValues(vals []float64) bool {
 	// binary.Write would return an error a hash never gives.
 	h := sha256.New()
@@ -94,7 +95,8 @@ func DecodeCases(e Expected) []DecodeCase {
 	return append(out, generated()...)
 }
 
-// DecodeFingerprint returns the SHA-256 of every case ID and hash.
+// DecodeFingerprint returns the SHA-256 of every [DecodeCase.ID] and
+// [DecodeCase.Hash].
 func DecodeFingerprint(cases []DecodeCase) string {
 	h := sha256.New()
 	for _, c := range cases {

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Package ycbcr converts YCbCr to RGB as color.YCbCr's RGBA method does, in
+// Package ycbcr converts YCbCr to RGB as [image/color.YCbCr.RGBA] does, in
 // arithmetic small enough to inline: the same fixed-point sums, with that
 // method's clamping done by table lookup instead of branches.
 package ycbcr
@@ -31,7 +31,7 @@ func RGB(y, cb, cr uint8) (r, g, b uint8) {
 }
 
 // top returns the top byte of v clamped to [0, 0xffffff], which is v>>16
-// clamped to [0, 255], by table lookup. For RGB's sums v>>16 lies in
+// clamped to [0, 255], by table lookup. For [RGB]'s sums v>>16 lies in
 // [-227, 481], so the index lies in [29, 737].
 func top(v int32) uint8 {
 	return clamp[(v>>16+256)&1023]

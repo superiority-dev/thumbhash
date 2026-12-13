@@ -10,11 +10,11 @@ import (
 	"github.com/superiority-dev/thumbhash/internal/format"
 )
 
-// MaxSize is 100, the largest width or height Encode accepts.
+// MaxSize is 100, the largest width or height [Encode] accepts.
 const MaxSize = format.MaxSize
 
-// DecodedSize is 32, the longest side of an image Decode returns and the
-// shortest DecodeInto accepts.
+// DecodedSize is 32, the longest side of an image [Decode] returns and the
+// shortest [DecodeInto] accepts.
 const DecodedSize = codec.DecodedSize
 
 var (

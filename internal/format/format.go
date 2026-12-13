@@ -8,9 +8,9 @@ const MaxSize = 100
 // MinLen is the header length in bytes without alpha.
 const MinLen = 5
 
-// The component counts the format fixes: luminance has LumLong components on
-// its longer side, LumLongAlpha with alpha, and at least MinComponents on
-// each; P and Q have PQSide on each side, and A has ASide.
+// The component counts the format fixes: luminance has [LumLong] components on
+// its longer side, [LumLongAlpha] with alpha, and at least [MinComponents] on
+// each; P and Q have [PQSide] on each side, and A has [ASide].
 const (
 	LumLong       = 7
 	LumLongAlpha  = 5
@@ -30,7 +30,7 @@ type Header struct {
 	Alpha, Landscape bool
 }
 
-// Parse reads the header from hash, which must hold at least MinLen bytes. It
+// Parse reads the header from hash, which must hold at least [MinLen] bytes. It
 // reads the alpha byte only if hash has one.
 func Parse(hash []byte) Header {
 	h24 := uint32(hash[0]) | uint32(hash[1])<<8 | uint32(hash[2])<<16
@@ -68,7 +68,7 @@ func (h Header) Append(dst []byte) []byte {
 	return dst
 }
 
-// Size returns the header length: MinLen bytes, plus one with alpha.
+// Size returns the header length: [MinLen] bytes, plus one with alpha.
 func (h Header) Size() int {
 	if h.Alpha {
 		return MinLen + 1
@@ -96,9 +96,9 @@ func (h Header) ACCount() int {
 	return n
 }
 
-// Components returns L's component counts across and down: Count on the
-// shorter side, LumLong or LumLongAlpha on the longer, each at least
-// MinComponents.
+// Components returns L's component counts across and down: [Header.Count] on
+// the shorter side, [LumLong] or [LumLongAlpha] on the longer, each at least
+// [MinComponents].
 func (h Header) Components() (lx, ly int) {
 	long := LumLong
 	if h.Alpha {
@@ -112,8 +112,8 @@ func (h Header) Components() (lx, ly int) {
 	return max(MinComponents, int(h.Count)), max(MinComponents, long)
 }
 
-// AspectRatio returns width over height as the header stores it: Count over
-// LumLong or LumLongAlpha, inverted for landscape.
+// AspectRatio returns width over height as the header stores it: [Header.Count]
+// over [LumLong] or [LumLongAlpha], inverted for landscape.
 func (h Header) AspectRatio() float64 {
 	count := float64(h.Count)
 
