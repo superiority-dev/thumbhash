@@ -8,7 +8,6 @@ import (
 	"github.com/superiority-dev/thumbhash/internal/codec"
 )
 
-// encoders holds idle Encoders for Encode to reuse.
 var encoders = sync.Pool{New: func() any { return new(Encoder) }}
 
 // An Encoder computes ThumbHashes and reuses its memory between calls. The

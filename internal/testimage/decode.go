@@ -28,8 +28,6 @@ type DecodeResult struct {
 	Hash []byte
 	W, H int
 
-	// AspectRatio is the aspect ratio the reference returns for
-	// [DecodeResult.Hash].
 	AspectRatio float64
 
 	// RGBASum is the SHA-256 of the decoded bytes, [DecodeResult.ValuesSum] that
@@ -140,8 +138,7 @@ func generated() []DecodeCase {
 
 	var out []DecodeCase
 
-	// Every luminance component count, 0 to format.MaxCount, in both
-	// orientations, with and without alpha.
+	// Every header Count, in both orientations, with and without alpha.
 	alphaCases := []struct {
 		name string
 		on   bool

@@ -72,8 +72,7 @@ func slowRender(hash []byte) (w, h int, vals []float64) {
 		aScale = float64(hdr.AScale) / format.MaxA
 	}
 
-	// Each channel's AC coefficients, P and Q boosted by 1.25 to compensate for
-	// quantization.
+	// Each channel's AC coefficients; P and Q boosted by 1.25 to offset quantization.
 	index := 0
 	channel := func(nx, ny int, scale float64) []float64 {
 		var ac []float64

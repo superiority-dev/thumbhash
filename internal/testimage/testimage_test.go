@@ -112,9 +112,7 @@ func TestReferenceTies(t *testing.T) {
 }
 
 // TestReferenceUnroundedFitHash requires each hash to be as long as its
-// unrounded values make it. The reference rounds the two luminance component
-// counts, six header fields, two more with alpha, then one value per AC
-// coefficient, packed two to a byte after the header.
+// unrounded values make it.
 func TestReferenceUnroundedFitHash(t *testing.T) {
 	ref, err := Reference()
 	if err != nil {
@@ -130,6 +128,7 @@ func TestReferenceUnroundedFitHash(t *testing.T) {
 
 		h := format.Parse(res.Hash)
 
+		// Two component counts and six header fields; alpha adds two.
 		fixed := 8
 		if h.Alpha {
 			fixed = 10

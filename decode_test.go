@@ -337,7 +337,6 @@ func FuzzDecode(f *testing.F) {
 // outside the decoded region shows.
 var sentinel = color.NRGBA{R: 0xab, G: 0xcd, B: 0xef, A: 0x12}
 
-// filled returns an NRGBA image with bounds r, every pixel sentinel.
 func filled(r image.Rectangle) *image.NRGBA {
 	px := []byte{sentinel.R, sentinel.G, sentinel.B, sentinel.A}
 

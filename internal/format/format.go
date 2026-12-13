@@ -8,15 +8,18 @@ const MaxSize = 100
 // MinLen is the header length in bytes without alpha.
 const MinLen = 5
 
-// The component counts the format fixes: luminance has [LumLong] components on
-// its longer side, [LumLongAlpha] with alpha, and at least [MinComponents] on
-// each; P and Q have [PQSide] on each side, and A has [ASide].
+// The component counts the format fixes.
 const (
-	LumLong       = 7
-	LumLongAlpha  = 5
+	// LumLong is L's component count along the longer side.
+	LumLong = 7
+	// LumLongAlpha is [LumLong] for a hash with alpha.
+	LumLongAlpha = 5
+	// MinComponents is the fewest components L has along either side.
 	MinComponents = 3
-	PQSide        = 3
-	ASide         = 5
+	// PQSide is P's and Q's component count along each side.
+	PQSide = 3
+	// ASide is A's component count along each side.
+	ASide = 5
 )
 
 // The header's field widths in bits, and each field's offset in the 24-bit
@@ -102,7 +105,7 @@ func (h Header) Append(dst []byte) []byte {
 	return dst
 }
 
-// Len returns the header length: [MinLen] bytes, plus one with alpha.
+// Len returns the header length in bytes.
 func (h Header) Len() int {
 	if h.Alpha {
 		return MinLen + 1
@@ -130,9 +133,7 @@ func (h Header) ACCount() int {
 	return n
 }
 
-// Components returns L's component counts across and down: [Header.Count] on
-// the shorter side, [LumLong] or [LumLongAlpha] on the longer, each at least
-// [MinComponents].
+// Components returns L's component counts across and down.
 func (h Header) Components() (lx, ly int) {
 	long := LumLong
 	if h.Alpha {
@@ -146,8 +147,7 @@ func (h Header) Components() (lx, ly int) {
 	return max(MinComponents, int(h.Count)), max(MinComponents, long)
 }
 
-// AspectRatio returns width over height as the header stores it: [Header.Count]
-// over [LumLong] or [LumLongAlpha], inverted for landscape.
+// AspectRatio returns width over height as the header stores it.
 func (h Header) AspectRatio() float64 {
 	count := float64(h.Count)
 

@@ -86,10 +86,8 @@ func Render(dst *[4 * DecodedSize * DecodedSize]float64, hash []byte) (w, h int,
 		w, h = int(math.Round(float64(DecodedSize*ratio))), DecodedSize
 	}
 
-	// The cosines a row per pixel: fx[x][cx], and fy[y][cy] already doubled.
 	fx, fy := decodeCosines(w).fx, decodeCosines(h).fy
 
-	// Each channel's coefficients as slices of one length.
 	lval := l.vals[:l.n]
 	lcx, lcy := l.cx[:len(lval)], l.cy[:len(lval)]
 	pval := p.vals[:p.n]
@@ -99,8 +97,7 @@ func Render(dst *[4 * DecodedSize * DecodedSize]float64, hash []byte) (w, h int,
 	aval := (*[alphaACSlots]float64)(a.vals[:alphaACSlots])[:a.n]
 	acx, acy := a.cx[:len(aval)], a.cy[:len(aval)]
 
-	// For L and A, each coefficient times its cosine at each pixel column: the
-	// product the reference rounds first.
+	// Each L and A coefficient times each column's cosine: the product the reference rounds first.
 	var lfxs [DecodedSize][acSlots]float64
 
 	var afxs [DecodedSize][alphaACSlots]float64
@@ -126,8 +123,7 @@ func Render(dst *[4 * DecodedSize * DecodedSize]float64, hash []byte) (w, h int,
 	for y := range fy {
 		cosY := &fy[y]
 
-		// Four pixels at a time, each summing its terms in the reference's
-		// order on its own accumulators.
+		// Four pixels at a time, each summing in the reference's order on its own accumulators.
 		for x := 0; x < len(fx)-3; x += 4 {
 			l0, l1, l2, l3 := lDC, lDC, lDC, lDC
 			lfx0, lfx1 := lfx[x][:len(lcy)], lfx[x+1][:len(lcy)]
@@ -203,9 +199,8 @@ func Render(dst *[4 * DecodedSize * DecodedSize]float64, hash []byte) (w, h int,
 	return w, h, vals
 }
 
-// appendRGBA appends the values the bytes of a pixel with the given L, P, Q
-// and A are truncated from: L, P and Q converted to R, G and B, then each
-// channel and A clamped to [0, 1] and scaled to 255.
+// appendRGBA appends the values a pixel's RGBA bytes are truncated from, given
+// its L, P, Q and A.
 func appendRGBA(vals []float64, l, p, q, a float64) []float64 {
 	b := l - float64(2.0/3*p)
 	r := float64((float64(3*l) - b + q) / 2)

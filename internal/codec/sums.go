@@ -11,8 +11,7 @@ const maxPairRowsA, maxPairRowsB = 4, 3
 func sumColumn(ch, fx, fy []float64, w, h, cx, rows int) (sums [maxRows]float64) {
 	col := cx & cosMask
 
-	// One case per row count: each row sums into its own variable in one pass
-	// over the pixels, so the rows' additions do not wait on one another.
+	// One case per row count, each row on its own variable: no sum waits on another.
 	switch rows {
 	case 1:
 		var a0 float64

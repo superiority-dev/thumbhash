@@ -62,7 +62,6 @@ func (e *Encoder) Unrounded(pix []byte, w, h int) (vals []float64, hasAlpha bool
 	vals = e.vals[:0]
 	vals = append(vals, rx, ry)
 
-	// The cosines the channels use: fx[x*cosStride+cx] and fy[cy*h+y].
 	e.fx, e.fy = encodeCosines(w).fx, encodeCosines(h).fy
 
 	e.ac = e.ac[:0]
@@ -136,10 +135,9 @@ func (e *Encoder) channelsAlpha(pix []byte) {
 	}
 }
 
-// transform appends the normalized AC coefficients of ch, a w by h channel,
-// at nx by ny components to e.ac, and returns its DC coefficient and AC
-// scale. Each term is ch[i]*fx then times fy, summed in the reference's pixel
-// order.
+// transform appends the normalized AC coefficients of ch, a w by h channel, at
+// nx by ny components to e.ac and returns its DC coefficient and AC scale. Each
+// term is ch[i]*fx then times fy, summed in the reference's pixel order.
 func (e *Encoder) transform(ch []float64, w, h, nx, ny int) (dc, scale float64) {
 	var rows, rowStart [maxRows]int
 
@@ -245,10 +243,8 @@ func Quantize(vals []float64, w, h int, hasAlpha bool) []byte {
 	return hash
 }
 
-// luminanceComponents returns luminance's component counts for a w by h image
-// and the values they are rounded from: [format.LumLong], or
-// [format.LumLongAlpha] with alpha, times each side over the longer side. Each
-// count is at least [format.MinComponents].
+// luminanceComponents returns the luminance component counts nx and ny of a w
+// by h image, and the values rx and ry they are rounded from.
 func luminanceComponents(w, h int, hasAlpha bool) (rx, ry float64, nx, ny int) {
 	longCount := float64(format.LumLong)
 	if hasAlpha {

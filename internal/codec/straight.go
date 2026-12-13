@@ -94,8 +94,7 @@ func Straight(dst []byte, img image.Image) []byte {
 		return dst
 	}
 
-	// Every type in package image also implements image.RGBA64Image, so a fast
-	// path on that interface would leave this loop without a type to test it.
+	// A fast path for image.RGBA64Image would take every type, leaving this loop untested.
 	for y := b.Min.Y; y < b.Max.Y; y++ {
 		for x := b.Min.X; x < b.Max.X; x++ {
 			c := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
@@ -126,10 +125,9 @@ func unpremultiply(dst, src *[4]byte) {
 	}
 }
 
-// quotient returns n/a rounded down, for n below 2^24 and inv = 1/a with a
-// below 256. The true quotient is an integer or at least 1/255 below the next
-// one, and n*inv errs by less than 2^-28, so adding 2^-20 and truncating is
-// exact.
+// quotient returns n/a rounded down, for n < 2^24 and inv = 1/a with a < 256:
+// n*inv errs by under 2^-28 and n/a is an integer or at least 1/255 below the
+// next, so adding 2^-20 truncates exactly.
 func quotient(n uint32, inv float64) uint32 {
 	return uint32(float64(float64(n)*inv) + 0x1p-20)
 }

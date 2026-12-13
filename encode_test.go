@@ -107,8 +107,7 @@ func TestEncodeConcurrent(t *testing.T) {
 // when its other side is too large, [ErrImageTooLarge] past [MaxSize], 100, and
 // no error at 1x1 and at 100x100.
 func TestEncodeSize(t *testing.T) {
-	// The last four wrap in Size: Min past Max to 1x1, a side past the int range
-	// negative.
+	// The last four wrap in Size: Min past Max to 1x1, or a side past the int range.
 	for _, c := range []struct {
 		r    image.Rectangle
 		want error

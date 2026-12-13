@@ -13,7 +13,6 @@ var kinds = []imageKind{
 	kindYCbCr420, kindNYCbCrA, kindPaletted, kindCMYK, kindAlpha, kindAlpha16,
 }
 
-// kinds16 lists the kinds that store 16 bits per channel.
 var kinds16 = []imageKind{kindRGBA64, kindNRGBA64, kindGray16, kindAlpha16}
 
 // imageKind is the type a test image is stored as: one of package image's
@@ -44,12 +43,10 @@ func (k imageKind) String() string {
 	}[k]
 }
 
-// alphaOnly reports whether k stores alpha and no color.
 func (k imageKind) alphaOnly() bool {
 	return k == kindAlpha || k == kindAlpha16
 }
 
-// carriesAlpha reports whether k stores alpha.
 func (k imageKind) carriesAlpha() bool {
 	switch k {
 	case kindGray, kindGray16, kindYCbCr444, kindYCbCr420, kindCMYK:
@@ -59,7 +56,6 @@ func (k imageKind) carriesAlpha() bool {
 	return true
 }
 
-// convert stores src in an image of the given kind.
 func convert(kind imageKind, src *image.NRGBA) image.Image {
 	b := src.Bounds()
 

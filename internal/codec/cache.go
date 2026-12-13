@@ -8,11 +8,12 @@ import (
 	"github.com/superiority-dev/thumbhash/internal/format"
 )
 
-// A pixel's cosines along x take cosStride slots: [format.LumLong] of them,
-// padded to a power of two so cosMask keeps any index inside the row.
 const (
+	// cosStride is the number of slots a pixel's cosines along x take:
+	// [format.LumLong], padded to a power of two.
 	cosStride = 8
-	cosMask   = cosStride - 1
+	// cosMask keeps an index inside one pixel's slots.
+	cosMask = cosStride - 1
 )
 
 // The cosines of each side length, built on first use and then shared. A

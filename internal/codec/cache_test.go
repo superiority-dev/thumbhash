@@ -23,8 +23,7 @@ func TestCacheConcurrent(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Tables are kept per side length, so one image and one hash per size
-	// reach every table the test data reaches.
+	// One image and one hash per size reach every table the test data reaches.
 	var encodes, decodes []int
 
 	seen := map[image.Point]bool{}

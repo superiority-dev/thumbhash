@@ -23,8 +23,7 @@ func TestStraightMatchesModel(t *testing.T) {
 }
 
 // TestStraightYCbCr requires the YCbCr read to match [image/color.NRGBAModel]
-// where the test images do not reach: every subsample ratio, bounds starting at
-// odd and negative coordinates and near both ends of the int range, and
+// at every subsample ratio, at odd, negative and extreme bounds, and in
 // sub-images at odd offsets, all with random planes.
 func TestStraightYCbCr(t *testing.T) {
 	r := rand.New(rand.NewPCG(7, 8))
@@ -35,9 +34,7 @@ func TestStraightYCbCr(t *testing.T) {
 		image.YCbCrSubsampleRatio440, image.YCbCrSubsampleRatio411, image.YCbCrSubsampleRatio410,
 	}
 
-	// Bounds starting at zero, at odd and at negative coordinates, and near
-	// both ends of the int range. image.NewYCbCr adds to Max, so none ends at
-	// math.MaxInt.
+	// image.NewYCbCr adds to Max, so no bounds end at math.MaxInt.
 	mins := []image.Point{
 		{0, 0}, {1, 1}, {3, 5}, {-1, 0}, {-3, -5}, {-6, 7},
 		{math.MinInt, math.MinInt}, {math.MinInt + 1, math.MinInt + 3},
@@ -50,6 +47,7 @@ func TestStraightYCbCr(t *testing.T) {
 	for _, ratio := range ratios {
 		for _, origin := range mins {
 			for _, size := range sizes {
+				// Some odd negative origins get chroma planes too small, so At panics.
 				img := image.NewYCbCr(image.Rectangle{origin, origin.Add(size)}, ratio)
 				for _, plane := range [][]byte{img.Y, img.Cb, img.Cr} {
 					for i := range plane {
@@ -59,9 +57,7 @@ func TestStraightYCbCr(t *testing.T) {
 
 				checkStraight(t, fmt.Sprintf("%v %v", ratio, img.Rect), img)
 
-				// Each plane one byte short at the end of its last row, the
-				// byte still in capacity: slicing checks capacity, At's index
-				// checks length.
+				// Each plane a byte short in length but not capacity: At checks length.
 				for _, cut := range []string{"Y", "Cb", "Cr"} {
 					short := *img
 					plane := map[string]*[]byte{"Y": &short.Y, "Cb": &short.Cb, "Cr": &short.Cr}[cut]
@@ -123,9 +119,7 @@ func TestUnpremultiply(t *testing.T) {
 }
 
 // checkStraight requires [Straight] to read img as [image/color.NRGBAModel]
-// does, and to panic exactly when At does. [image.NewYCbCr] sizes the chroma
-// planes with truncating division, so some bounds starting at negative odd
-// coordinates get planes too small and At panics.
+// does, and to panic exactly when At does.
 func checkStraight(t *testing.T, name string, img image.Image) {
 	t.Helper()
 
