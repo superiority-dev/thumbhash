@@ -25,7 +25,7 @@ func TestRenderMatchesSlow(t *testing.T) {
 
 	r := rand.New(rand.NewPCG(3, 4))
 	for len(hashes) < cap(hashes) {
-		// 40 bytes is longer than any header requires.
+		// 40 bytes is longer than any hash.
 		hash := make([]byte, 40)
 		for i := range hash {
 			hash[i] = uint8(r.Uint32())

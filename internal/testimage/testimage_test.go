@@ -82,9 +82,9 @@ func TestCases(t *testing.T) {
 	}
 }
 
-// TestReferenceTies requires each tie case to round an exact half with an even
-// integer part when computing a luminance component count, one of the first two
-// unrounded values.
+// TestReferenceTies requires six tie cases, each with a luminance component
+// count input, one of the first two unrounded values, exactly half above an
+// even integer.
 func TestReferenceTies(t *testing.T) {
 	ref, err := Reference()
 	if err != nil {

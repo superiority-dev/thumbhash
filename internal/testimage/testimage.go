@@ -106,7 +106,7 @@ var (
 		{kindPaletted, opaque}, {kindNRGBA, alphaAny}, {kindRGBA, alphaAny},
 	}
 
-	// The alpha modes the noise family covers.
+	// The alpha modes the noise family covers besides opaque.
 	alphas = []alphaMode{alphaAny, alphaBinary, alpha1or254}
 
 	// One size each for the families that cover how an image is stored rather
@@ -153,9 +153,10 @@ func Fingerprint() string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-// Cases returns every test image in a fixed order. The type, offset and
-// solid-rgba families repeat earlier inputs: the reference file is made from
-// [Straight], so only the fingerprint guards the conversions they cover.
+// Cases returns every test image in a fixed order. Some cases in the type,
+// offset and solid-rgba families repeat earlier inputs: the reference file is
+// made from [Straight], so only the fingerprint guards the conversions they
+// cover.
 func Cases() []Case {
 	var out []Case
 

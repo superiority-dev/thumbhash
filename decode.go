@@ -29,8 +29,7 @@ func Decode(hash []byte) (*image.NRGBA, error) {
 }
 
 // DecodeInto writes the image [Decode] would return into the top left corner
-// of dst, which must be at least [DecodedSize] pixels on each side, and
-// returns the rectangle it filled. On [ErrDestinationTooSmall] or
+// of dst and returns the rectangle it filled. On [ErrDestinationTooSmall] or
 // [ErrInvalidHash] it leaves dst unchanged. A successful call allocates
 // nothing. DecodeInto is safe for concurrent use with different destinations.
 func DecodeInto(dst *image.NRGBA, hash []byte) (image.Rectangle, error) {

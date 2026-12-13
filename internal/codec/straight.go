@@ -8,7 +8,7 @@ import (
 	"github.com/superiority-dev/thumbhash/internal/ycbcr"
 )
 
-// reciprocals holds 1/a for each alpha byte a.
+// reciprocals holds 1/a for each nonzero alpha byte a.
 var reciprocals = func() (t [256]float64) {
 	for a := 1; a < len(t); a++ {
 		t[a] = 1 / float64(a)

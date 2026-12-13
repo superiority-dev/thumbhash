@@ -105,8 +105,7 @@ func DecodeReference() (DecodeExpected, error) {
 	return DecodeExpected{header: header, Results: results}, nil
 }
 
-// Value returns the rest of the header line starting with key, or "" if
-// there is none.
+// Value is [Expected.Value] over the decode file's header.
 func (e DecodeExpected) Value(key string) string {
 	return Expected{header: e.header}.Value(key)
 }

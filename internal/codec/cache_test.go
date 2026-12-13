@@ -52,7 +52,7 @@ func TestCacheConcurrent(t *testing.T) {
 	const goroutines, rounds, maxReported = 8, 50, 5
 
 	for pass := range rounds {
-		// clear cannot reset an atomic.Pointer.
+		// Store, not clear: the reset is atomic.
 		for i := range encodeCache {
 			encodeCache[i].Store(nil)
 		}
