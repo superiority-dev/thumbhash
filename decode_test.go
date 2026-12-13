@@ -304,7 +304,7 @@ func FuzzDecode(f *testing.F) {
 		r, errInto := DecodeInto(dst, hash)
 		_, errRatio := AspectRatio(hash)
 
-		if (err == nil) != (errInto == nil) || (errRatio == nil) != (len(hash) >= format.MinLen) {
+		if (err == nil) != (errInto == nil) || (errRatio == nil) != (len(hash) >= 5) {
 			t.Fatalf("%x: errors %v, %v, %v", hash, err, errInto, errRatio)
 		}
 

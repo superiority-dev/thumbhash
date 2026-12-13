@@ -104,8 +104,8 @@ func TestEncodeConcurrent(t *testing.T) {
 }
 
 // TestEncodeSize requires [ErrEmptyImage] for an image with no pixels, even
-// when its other side is too large, [ErrImageTooLarge] past [MaxSize], and no
-// error at 1x1 and at [MaxSize] by [MaxSize].
+// when its other side is too large, [ErrImageTooLarge] past [MaxSize], 100, and
+// no error at 1x1 and at 100x100.
 func TestEncodeSize(t *testing.T) {
 	// The last four wrap in Size: Min past Max to 1x1, a side past the int range
 	// negative.
@@ -116,10 +116,10 @@ func TestEncodeSize(t *testing.T) {
 		{image.Rect(0, 0, 0, 0), ErrEmptyImage},
 		{image.Rect(0, 0, 0, 5), ErrEmptyImage},
 		{image.Rect(0, 0, 5, 0), ErrEmptyImage},
-		{image.Rect(0, 0, 0, MaxSize+1), ErrEmptyImage},
-		{image.Rect(0, 0, MaxSize+1, 0), ErrEmptyImage},
-		{image.Rect(0, 0, MaxSize+1, 1), ErrImageTooLarge},
-		{image.Rect(0, 0, 1, MaxSize+1), ErrImageTooLarge},
+		{image.Rect(0, 0, 0, 101), ErrEmptyImage},
+		{image.Rect(0, 0, 101, 0), ErrEmptyImage},
+		{image.Rect(0, 0, 101, 1), ErrImageTooLarge},
+		{image.Rect(0, 0, 1, 101), ErrImageTooLarge},
 		{image.Rectangle{Min: image.Pt(math.MaxInt, 0), Max: image.Pt(math.MinInt, 1)}, ErrEmptyImage},
 		{image.Rectangle{Min: image.Pt(math.MinInt, 0), Max: image.Pt(math.MaxInt, 1)}, ErrImageTooLarge},
 		{image.Rectangle{Min: image.Pt(-2, 0), Max: image.Pt(math.MaxInt, 1)}, ErrImageTooLarge},
@@ -132,7 +132,7 @@ func TestEncodeSize(t *testing.T) {
 	}
 
 	// The smallest and largest accepted sizes.
-	for _, size := range []image.Point{{1, 1}, {MaxSize, MaxSize}} {
+	for _, size := range []image.Point{{1, 1}, {100, 100}} {
 		if _, err := Encode(image.NewNRGBA(image.Rectangle{Max: size})); err != nil {
 			t.Errorf("%v: %v", size, err)
 		}
@@ -160,9 +160,9 @@ func TestEncodeAllocs(t *testing.T) {
 	}
 }
 
-// FuzzEncode requires [Encode] to accept exactly the sizes up to [MaxSize], to
-// return a hash [Decode] accepts, and to read NRGBA and RGBA as At does, at any
-// origin.
+// FuzzEncode requires [Encode] to accept exactly the sizes up to [MaxSize],
+// 100, to return a hash [Decode] accepts, and to read NRGBA and RGBA as At does,
+// at any origin.
 func FuzzEncode(f *testing.F) {
 	f.Add(int8(0), int8(0), uint8(1), uint8(1), []byte{1, 2, 3, 255})
 	f.Add(int8(-3), int8(5), uint8(100), uint8(75), []byte{200, 100, 50, 255, 0, 0, 0, 0, 255, 255, 255, 128})
@@ -185,7 +185,7 @@ func FuzzEncode(f *testing.F) {
 			&image.RGBA{Pix: buf, Stride: 4 * r.Dx(), Rect: r},
 		} {
 			hash, err := Encode(img)
-			if ok := w > 0 && h > 0 && w <= MaxSize && h <= MaxSize; (err == nil) != ok {
+			if ok := w > 0 && h > 0 && w <= 100 && h <= 100; (err == nil) != ok {
 				t.Fatalf("%T %v: %v", img, r, err)
 			}
 
