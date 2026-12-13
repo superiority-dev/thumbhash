@@ -48,9 +48,9 @@ func TestStraightYCbCr(t *testing.T) {
 	sizes := []image.Point{{1, 1}, {2, 2}, {5, 3}, {7, 9}, {32, 24}, {33, 41}, {0, 5}}
 
 	for _, ratio := range ratios {
-		for _, m := range mins {
-			for _, s := range sizes {
-				img := image.NewYCbCr(image.Rectangle{m, m.Add(s)}, ratio)
+		for _, origin := range mins {
+			for _, size := range sizes {
+				img := image.NewYCbCr(image.Rectangle{origin, origin.Add(size)}, ratio)
 				for _, plane := range [][]byte{img.Y, img.Cb, img.Cr} {
 					for i := range plane {
 						plane[i] = byte(r.Uint32())
@@ -74,9 +74,9 @@ func TestStraightYCbCr(t *testing.T) {
 				}
 
 				// Sub-images starting one column, one row, or more in.
-				for _, d := range []image.Point{{1, 0}, {0, 1}, {1, 1}, {3, 2}} {
-					if sub := img.Rect; s.X > d.X && s.Y > d.Y {
-						sub.Min = sub.Min.Add(d)
+				for _, offset := range []image.Point{{1, 0}, {0, 1}, {1, 1}, {3, 2}} {
+					if sub := img.Rect; size.X > offset.X && size.Y > offset.Y {
+						sub.Min = sub.Min.Add(offset)
 						checkStraight(t, fmt.Sprintf("%v %v sub-image %v", ratio, img.Rect, sub), img.SubImage(sub))
 					}
 				}
@@ -89,17 +89,17 @@ func TestStraightYCbCr(t *testing.T) {
 // bounds at both ends of the int range.
 func TestStraightIntLimits(t *testing.T) {
 	r := rand.New(rand.NewPCG(9, 10))
-	s := image.Pt(7, 5)
+	size := image.Pt(7, 5)
 
-	pix := make([]byte, 4*s.X*s.Y)
+	pix := make([]byte, 4*size.X*size.Y)
 	for i := range pix {
 		pix[i] = byte(r.Uint32())
 	}
 
-	for _, m := range []image.Point{{math.MinInt, math.MinInt}, image.Pt(math.MaxInt, math.MaxInt).Sub(s)} {
-		b := image.Rectangle{m, m.Add(s)}
-		checkStraight(t, fmt.Sprintf("NRGBA %v", b), &image.NRGBA{Pix: pix, Stride: 4 * s.X, Rect: b})
-		checkStraight(t, fmt.Sprintf("RGBA %v", b), &image.RGBA{Pix: pix, Stride: 4 * s.X, Rect: b})
+	for _, origin := range []image.Point{{math.MinInt, math.MinInt}, image.Pt(math.MaxInt, math.MaxInt).Sub(size)} {
+		b := image.Rectangle{origin, origin.Add(size)}
+		checkStraight(t, fmt.Sprintf("NRGBA %v", b), &image.NRGBA{Pix: pix, Stride: 4 * size.X, Rect: b})
+		checkStraight(t, fmt.Sprintf("RGBA %v", b), &image.RGBA{Pix: pix, Stride: 4 * size.X, Rect: b})
 	}
 }
 

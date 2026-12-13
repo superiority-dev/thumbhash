@@ -23,31 +23,31 @@ func TestDecodeReference(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, r := range decodeRef.Results {
-		img, err := Decode(r.Hash)
+	for _, res := range decodeRef.Results {
+		img, err := Decode(res.Hash)
 		if err != nil {
-			t.Errorf("%s: %v", r.ID, err)
+			t.Errorf("%s: %v", res.ID, err)
 
 			continue
 		}
 
-		if s := img.Bounds().Size(); s != image.Pt(r.W, r.H) {
-			t.Errorf("%s: %v image, reference %dx%d", r.ID, s, r.W, r.H)
+		if size := img.Bounds().Size(); size != image.Pt(res.W, res.H) {
+			t.Errorf("%s: %v image, reference %dx%d", res.ID, size, res.W, res.H)
 		}
 
-		if !r.MatchesRGBA(img.Pix) {
-			t.Errorf("%s: decoded bytes differ from the reference's", r.ID)
+		if !res.MatchesRGBA(img.Pix) {
+			t.Errorf("%s: decoded bytes differ from the reference's", res.ID)
 		}
 
 		var buf [4 * DecodedSize * DecodedSize]float64
 
-		if _, _, vals := codec.Render(&buf, r.Hash); !r.MatchesValues(vals) {
-			t.Errorf("%s: values before truncation differ from the reference's", r.ID)
+		if _, _, vals := codec.Render(&buf, res.Hash); !res.MatchesValues(vals) {
+			t.Errorf("%s: values before truncation differ from the reference's", res.ID)
 		}
 
-		ratio, err := AspectRatio(r.Hash)
-		if err != nil || math.Float64bits(ratio) != math.Float64bits(r.Ratio) {
-			t.Errorf("%s: aspect ratio %v, %v; reference %v", r.ID, ratio, err, r.Ratio)
+		ratio, err := AspectRatio(res.Hash)
+		if err != nil || math.Float64bits(ratio) != math.Float64bits(res.AspectRatio) {
+			t.Errorf("%s: aspect ratio %v, %v; reference %v", res.ID, ratio, err, res.AspectRatio)
 		}
 	}
 }
@@ -67,31 +67,31 @@ func TestDecodeConcurrent(t *testing.T) {
 
 	var wg sync.WaitGroup
 
-	for g := range goroutines {
-		kept[g] = make([]*image.NRGBA, len(decodeRef.Results))
+	for worker := range goroutines {
+		kept[worker] = make([]*image.NRGBA, len(decodeRef.Results))
 
 		wg.Go(func() {
-			for _, i := range rand.New(rand.NewPCG(uint64(g), 0)).Perm(len(decodeRef.Results)) {
+			for _, i := range rand.New(rand.NewPCG(uint64(worker), 0)).Perm(len(decodeRef.Results)) {
 				img, err := Decode(decodeRef.Results[i].Hash)
 				if err != nil {
 					t.Errorf("%s: %v", decodeRef.Results[i].ID, err)
 				}
 
-				kept[g][i] = img
+				kept[worker][i] = img
 			}
 		})
 	}
 
 	wg.Wait()
 
-	for g := range goroutines {
-		for i, r := range decodeRef.Results {
-			if kept[g][i] == nil {
+	for worker := range goroutines {
+		for i, res := range decodeRef.Results {
+			if kept[worker][i] == nil {
 				continue
 			}
 
-			if !r.MatchesRGBA(kept[g][i].Pix) {
-				t.Errorf("goroutine %d, %s: decoded bytes differ from the reference's", g, r.ID)
+			if !res.MatchesRGBA(kept[worker][i].Pix) {
+				t.Errorf("goroutine %d, %s: decoded bytes differ from the reference's", worker, res.ID)
 			}
 		}
 	}
@@ -108,14 +108,16 @@ func TestDecodeShort(t *testing.T) {
 	dst := filled(image.Rect(0, 0, DecodedSize, DecodedSize))
 	before := bytes.Clone(dst.Pix)
 
-	for _, r := range decodeRef.Results {
-		for n := range len(r.Hash) {
-			if img, err := Decode(r.Hash[:n]); !errors.Is(err, ErrInvalidHash) || img != nil {
-				t.Fatalf("%s cut to %d bytes: got %v, %v; want nil and ErrInvalidHash", r.ID, n, img, err)
+	for _, res := range decodeRef.Results {
+		for n := range len(res.Hash) {
+			if img, err := Decode(res.Hash[:n]); !errors.Is(err, ErrInvalidHash) || img != nil {
+				t.Fatalf("%s cut to %d bytes: got %v, %v; want nil and ErrInvalidHash", res.ID, n, img, err)
 			}
 
-			if _, err := DecodeInto(dst, r.Hash[:n]); !errors.Is(err, ErrInvalidHash) || !bytes.Equal(dst.Pix, before) {
-				t.Fatalf("%s cut to %d bytes: DecodeInto returned %v or changed dst; want ErrInvalidHash", r.ID, n, err)
+			_, err := DecodeInto(dst, res.Hash[:n])
+			if !errors.Is(err, ErrInvalidHash) || !bytes.Equal(dst.Pix, before) {
+				t.Fatalf("%s cut to %d bytes: DecodeInto returned %v or changed dst; want ErrInvalidHash",
+					res.ID, n, err)
 			}
 		}
 	}
@@ -177,17 +179,17 @@ func TestDecodeIntoConcurrent(t *testing.T) {
 
 	var wg sync.WaitGroup
 
-	for g := range goroutines {
+	for worker := range goroutines {
 		wg.Go(func() {
 			dst := image.NewNRGBA(image.Rect(0, 0, DecodedSize, DecodedSize))
 			pix := make([]byte, 0, len(dst.Pix))
 
-			for _, i := range rand.New(rand.NewPCG(uint64(g), 0)).Perm(len(decodeRef.Results)) {
+			for _, i := range rand.New(rand.NewPCG(uint64(worker), 0)).Perm(len(decodeRef.Results)) {
 				res := decodeRef.Results[i]
 
 				r, err := DecodeInto(dst, res.Hash)
 				if err != nil {
-					t.Errorf("goroutine %d, %s: %v", g, res.ID, err)
+					t.Errorf("goroutine %d, %s: %v", worker, res.ID, err)
 
 					continue
 				}
@@ -198,7 +200,7 @@ func TestDecodeIntoConcurrent(t *testing.T) {
 				}
 
 				if !res.MatchesRGBA(pix) {
-					t.Errorf("goroutine %d, %s: decoded bytes differ from the reference's", g, res.ID)
+					t.Errorf("goroutine %d, %s: decoded bytes differ from the reference's", worker, res.ID)
 				}
 			}
 		})
@@ -291,8 +293,8 @@ func FuzzDecode(f *testing.F) {
 		f.Fatal(err)
 	}
 
-	for _, r := range decodeRef.Results {
-		f.Add(r.Hash)
+	for _, res := range decodeRef.Results {
+		f.Add(res.Hash)
 	}
 
 	dst := image.NewNRGBA(image.Rect(0, 0, DecodedSize, DecodedSize))

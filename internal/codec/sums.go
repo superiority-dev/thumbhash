@@ -5,7 +5,7 @@ import "fmt"
 // sumColumn returns, for each row r below rows, the sum over the w-wide channel
 // ch in pixel order of ch[i]*fx[x*cosStride+cx]*fy[r*h+y]; fy is exactly 1 on
 // row 0.
-func sumColumn(ch, fx, fy []float64, w, h, cx, rows int) (s [maxRows]float64) {
+func sumColumn(ch, fx, fy []float64, w, h, cx, rows int) (sums [maxRows]float64) {
 	col := cx & cosMask
 
 	// One case per row count: each row sums into its own variable in one pass
@@ -21,7 +21,7 @@ func sumColumn(ch, fx, fy []float64, w, h, cx, rows int) (s [maxRows]float64) {
 			}
 		}
 
-		s = [maxRows]float64{a0}
+		sums = [maxRows]float64{a0}
 	case 2:
 		var a0, a1 float64
 
@@ -35,7 +35,7 @@ func sumColumn(ch, fx, fy []float64, w, h, cx, rows int) (s [maxRows]float64) {
 			}
 		}
 
-		s = [maxRows]float64{a0, a1}
+		sums = [maxRows]float64{a0, a1}
 	case 3:
 		var a0, a1, a2 float64
 
@@ -50,7 +50,7 @@ func sumColumn(ch, fx, fy []float64, w, h, cx, rows int) (s [maxRows]float64) {
 			}
 		}
 
-		s = [maxRows]float64{a0, a1, a2}
+		sums = [maxRows]float64{a0, a1, a2}
 	case 4:
 		var a0, a1, a2, a3 float64
 
@@ -66,7 +66,7 @@ func sumColumn(ch, fx, fy []float64, w, h, cx, rows int) (s [maxRows]float64) {
 			}
 		}
 
-		s = [maxRows]float64{a0, a1, a2, a3}
+		sums = [maxRows]float64{a0, a1, a2, a3}
 	case 5:
 		var a0, a1, a2, a3, a4 float64
 
@@ -83,7 +83,7 @@ func sumColumn(ch, fx, fy []float64, w, h, cx, rows int) (s [maxRows]float64) {
 			}
 		}
 
-		s = [maxRows]float64{a0, a1, a2, a3, a4}
+		sums = [maxRows]float64{a0, a1, a2, a3, a4}
 	case 6:
 		var a0, a1, a2, a3, a4, a5 float64
 
@@ -101,7 +101,7 @@ func sumColumn(ch, fx, fy []float64, w, h, cx, rows int) (s [maxRows]float64) {
 			}
 		}
 
-		s = [maxRows]float64{a0, a1, a2, a3, a4, a5}
+		sums = [maxRows]float64{a0, a1, a2, a3, a4, a5}
 	case 7:
 		var a0, a1, a2, a3, a4, a5, a6 float64
 
@@ -120,10 +120,10 @@ func sumColumn(ch, fx, fy []float64, w, h, cx, rows int) (s [maxRows]float64) {
 			}
 		}
 
-		s = [maxRows]float64{a0, a1, a2, a3, a4, a5, a6}
+		sums = [maxRows]float64{a0, a1, a2, a3, a4, a5, a6}
 	}
 
-	return s
+	return sums
 }
 
 // sumPair is sumColumn for column cx with rowsA rows and column cx+1 with rowsB
@@ -143,9 +143,9 @@ func sumPair(ch, fx, fy []float64, w, h, cx, rowsA, rowsB int) (sa, sb [maxRows]
 			f1 := fy[1*h+y]
 
 			for x, v := range ch[y*w : y*w+w] {
-				c := (*[cosStride]float64)(fx[x*cosStride : x*cosStride+cosStride])
-				t := float64(v * c[colA])
-				u := float64(v * c[colB])
+				cosX := (*[cosStride]float64)(fx[x*cosStride : x*cosStride+cosStride])
+				t := float64(v * cosX[colA])
+				u := float64(v * cosX[colB])
 				a0 += t
 				a1 += float64(t * f1)
 				b0 += u
@@ -160,9 +160,9 @@ func sumPair(ch, fx, fy []float64, w, h, cx, rowsA, rowsB int) (sa, sb [maxRows]
 			f1 := fy[1*h+y]
 
 			for x, v := range ch[y*w : y*w+w] {
-				c := (*[cosStride]float64)(fx[x*cosStride : x*cosStride+cosStride])
-				t := float64(v * c[colA])
-				u := float64(v * c[colB])
+				cosX := (*[cosStride]float64)(fx[x*cosStride : x*cosStride+cosStride])
+				t := float64(v * cosX[colA])
+				u := float64(v * cosX[colB])
 				a0 += t
 				a1 += float64(t * f1)
 				b0 += u
@@ -178,9 +178,9 @@ func sumPair(ch, fx, fy []float64, w, h, cx, rowsA, rowsB int) (sa, sb [maxRows]
 			f1, f2 := fy[1*h+y], fy[2*h+y]
 
 			for x, v := range ch[y*w : y*w+w] {
-				c := (*[cosStride]float64)(fx[x*cosStride : x*cosStride+cosStride])
-				t := float64(v * c[colA])
-				u := float64(v * c[colB])
+				cosX := (*[cosStride]float64)(fx[x*cosStride : x*cosStride+cosStride])
+				t := float64(v * cosX[colA])
+				u := float64(v * cosX[colB])
 				a0 += t
 				a1 += float64(t * f1)
 				a2 += float64(t * f2)
@@ -197,9 +197,9 @@ func sumPair(ch, fx, fy []float64, w, h, cx, rowsA, rowsB int) (sa, sb [maxRows]
 			f1, f2 := fy[1*h+y], fy[2*h+y]
 
 			for x, v := range ch[y*w : y*w+w] {
-				c := (*[cosStride]float64)(fx[x*cosStride : x*cosStride+cosStride])
-				t := float64(v * c[colA])
-				u := float64(v * c[colB])
+				cosX := (*[cosStride]float64)(fx[x*cosStride : x*cosStride+cosStride])
+				t := float64(v * cosX[colA])
+				u := float64(v * cosX[colB])
 				a0 += t
 				a1 += float64(t * f1)
 				a2 += float64(t * f2)
@@ -217,9 +217,9 @@ func sumPair(ch, fx, fy []float64, w, h, cx, rowsA, rowsB int) (sa, sb [maxRows]
 			f1, f2, f3 := fy[1*h+y], fy[2*h+y], fy[3*h+y]
 
 			for x, v := range ch[y*w : y*w+w] {
-				c := (*[cosStride]float64)(fx[x*cosStride : x*cosStride+cosStride])
-				t := float64(v * c[colA])
-				u := float64(v * c[colB])
+				cosX := (*[cosStride]float64)(fx[x*cosStride : x*cosStride+cosStride])
+				t := float64(v * cosX[colA])
+				u := float64(v * cosX[colB])
 				a0 += t
 				a1 += float64(t * f1)
 				a2 += float64(t * f2)
@@ -237,9 +237,9 @@ func sumPair(ch, fx, fy []float64, w, h, cx, rowsA, rowsB int) (sa, sb [maxRows]
 			f1, f2, f3 := fy[1*h+y], fy[2*h+y], fy[3*h+y]
 
 			for x, v := range ch[y*w : y*w+w] {
-				c := (*[cosStride]float64)(fx[x*cosStride : x*cosStride+cosStride])
-				t := float64(v * c[colA])
-				u := float64(v * c[colB])
+				cosX := (*[cosStride]float64)(fx[x*cosStride : x*cosStride+cosStride])
+				t := float64(v * cosX[colA])
+				u := float64(v * cosX[colB])
 				a0 += t
 				a1 += float64(t * f1)
 				a2 += float64(t * f2)

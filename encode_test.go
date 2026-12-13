@@ -29,9 +29,9 @@ func TestEncodeReference(t *testing.T) {
 	kept := make([][]byte, len(cases))
 
 	for i, c := range cases {
-		r := ref.Results[i]
-		if r.ID != c.ID {
-			t.Fatalf("result %d is %s, want %s", i, r.ID, c.ID)
+		res := ref.Results[i]
+		if res.ID != c.ID {
+			t.Fatalf("result %d is %s, want %s", i, res.ID, c.ID)
 		}
 
 		img := c.Image()
@@ -39,18 +39,18 @@ func TestEncodeReference(t *testing.T) {
 			t.Fatalf("%s: %v", c.ID, err)
 		}
 
-		s := img.Bounds().Size()
-		vals, _ := enc.c.Unrounded(codec.Straight(nil, img), s.X, s.Y)
+		size := img.Bounds().Size()
+		vals, _ := enc.codec.Unrounded(codec.Straight(nil, img), size.X, size.Y)
 
-		if len(vals) != len(r.Unrounded) {
-			t.Errorf("%s: %d values, reference has %d", c.ID, len(vals), len(r.Unrounded))
+		if len(vals) != len(res.Unrounded) {
+			t.Errorf("%s: %d values, reference has %d", c.ID, len(vals), len(res.Unrounded))
 
 			continue
 		}
 
 		for j, v := range vals {
-			if math.Float64bits(v) != math.Float64bits(r.Unrounded[j]) {
-				t.Errorf("%s: value %d is %v, reference %v", c.ID, j, v, r.Unrounded[j])
+			if math.Float64bits(v) != math.Float64bits(res.Unrounded[j]) {
+				t.Errorf("%s: value %d is %v, reference %v", c.ID, j, v, res.Unrounded[j])
 
 				break
 			}
@@ -61,8 +61,8 @@ func TestEncodeReference(t *testing.T) {
 			t.Fatalf("%s: %v", c.ID, err)
 		}
 
-		if !bytes.Equal(hash, r.Hash) {
-			t.Errorf("%s: hash %x, reference %x", c.ID, hash, r.Hash)
+		if !bytes.Equal(hash, res.Hash) {
+			t.Errorf("%s: hash %x, reference %x", c.ID, hash, res.Hash)
 		}
 	}
 
@@ -87,9 +87,9 @@ func TestEncodeConcurrent(t *testing.T) {
 
 	var wg sync.WaitGroup
 
-	for g := range goroutines {
+	for worker := range goroutines {
 		wg.Go(func() {
-			for _, i := range rand.New(rand.NewPCG(uint64(g), 0)).Perm(len(cases)) {
+			for _, i := range rand.New(rand.NewPCG(uint64(worker), 0)).Perm(len(cases)) {
 				hash, err := Encode(cases[i].Image())
 				if err != nil || !bytes.Equal(hash, ref.Results[i].Hash) {
 					t.Errorf("%s: Encode returns %x, %v; reference %x", cases[i].ID, hash, err, ref.Results[i].Hash)
@@ -132,9 +132,9 @@ func TestEncodeSize(t *testing.T) {
 	}
 
 	// The smallest and largest accepted sizes.
-	for _, s := range []image.Point{{1, 1}, {MaxSize, MaxSize}} {
-		if _, err := Encode(image.NewNRGBA(image.Rectangle{Max: s})); err != nil {
-			t.Errorf("%v: %v", s, err)
+	for _, size := range []image.Point{{1, 1}, {MaxSize, MaxSize}} {
+		if _, err := Encode(image.NewNRGBA(image.Rectangle{Max: size})); err != nil {
+			t.Errorf("%v: %v", size, err)
 		}
 	}
 }
@@ -149,12 +149,12 @@ func TestEncodeAllocs(t *testing.T) {
 
 		img := c.Image()
 
-		var e Encoder
-		if _, err := e.Encode(img); err != nil {
+		var enc Encoder
+		if _, err := enc.Encode(img); err != nil {
 			t.Fatalf("%s: %v", id, err)
 		}
 
-		if n := testing.AllocsPerRun(20, func() { _, _ = e.Encode(img) }); n != 1 {
+		if n := testing.AllocsPerRun(20, func() { _, _ = enc.Encode(img) }); n != 1 {
 			t.Errorf("%s: %v allocations per Encode, want 1", id, n)
 		}
 	}

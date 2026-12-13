@@ -14,7 +14,7 @@ import (
 )
 
 //go:embed testdata/decode.txt
-var decoded string
+var decodeFile string
 
 // DecodeCase is one hash the decoder tests run on.
 type DecodeCase struct {
@@ -28,13 +28,14 @@ type DecodeResult struct {
 	Hash []byte
 	W, H int
 
-	// Ratio is the aspect ratio the reference returns for [DecodeResult.Hash].
-	Ratio float64
+	// AspectRatio is the aspect ratio the reference returns for
+	// [DecodeResult.Hash].
+	AspectRatio float64
 
-	// RGBA is the SHA-256 of the decoded bytes, [DecodeResult.Values] that of the
-	// value each byte was truncated from, as big-endian float64 bits. The values
-	// are those of the runtime the file names; another runtime may differ.
-	RGBA, Values string
+	// RGBASum is the SHA-256 of the decoded bytes, [DecodeResult.ValuesSum] that
+	// of the value each byte was truncated from, as big-endian float64 bits. The
+	// values are those of the runtime the file names; another runtime may differ.
+	RGBASum, ValuesSum string
 }
 
 func parseDecodeResult(line string) (DecodeResult, error) {
@@ -43,38 +44,38 @@ func parseDecodeResult(line string) (DecodeResult, error) {
 		return DecodeResult{}, fmt.Errorf("%d fields, want 7", len(f))
 	}
 
-	r := DecodeResult{ID: f[0], RGBA: f[5], Values: f[6]}
+	res := DecodeResult{ID: f[0], RGBASum: f[5], ValuesSum: f[6]}
 
 	var err error
-	if r.Hash, err = hex.DecodeString(f[1]); err != nil {
+	if res.Hash, err = hex.DecodeString(f[1]); err != nil {
 		return DecodeResult{}, err
 	}
 
-	if r.W, err = strconv.Atoi(f[2]); err != nil {
+	if res.W, err = strconv.Atoi(f[2]); err != nil {
 		return DecodeResult{}, err
 	}
 
-	if r.H, err = strconv.Atoi(f[3]); err != nil {
+	if res.H, err = strconv.Atoi(f[3]); err != nil {
 		return DecodeResult{}, err
 	}
 
-	if r.Ratio, err = strconv.ParseFloat(f[4], 64); err != nil {
+	if res.AspectRatio, err = strconv.ParseFloat(f[4], 64); err != nil {
 		return DecodeResult{}, err
 	}
 
-	return r, nil
+	return res, nil
 }
 
 // MatchesRGBA reports whether the decoded bytes pix have the SHA-256 in
-// [DecodeResult.RGBA].
+// [DecodeResult.RGBASum].
 func (r DecodeResult) MatchesRGBA(pix []byte) bool {
 	sum := sha256.Sum256(pix)
 
-	return hex.EncodeToString(sum[:]) == r.RGBA
+	return hex.EncodeToString(sum[:]) == r.RGBASum
 }
 
 // MatchesValues reports whether vals, the values the decoded bytes are
-// truncated from, have the SHA-256 in [DecodeResult.Values].
+// truncated from, have the SHA-256 in [DecodeResult.ValuesSum].
 func (r DecodeResult) MatchesValues(vals []float64) bool {
 	// binary.Write would return an error a hash never gives.
 	h := sha256.New()
@@ -82,7 +83,7 @@ func (r DecodeResult) MatchesValues(vals []float64) bool {
 		h.Write(binary.BigEndian.AppendUint64(nil, math.Float64bits(v)))
 	}
 
-	return hex.EncodeToString(h.Sum(nil)) == r.Values
+	return hex.EncodeToString(h.Sum(nil)) == r.ValuesSum
 }
 
 // DecodeExpected is a parsed decode file.
@@ -96,7 +97,7 @@ type DecodeExpected struct {
 //
 //	<case id> <hash> <w> <h> <ratio> <sha256 of RGBA> <sha256 of values>
 func DecodeReference() (DecodeExpected, error) {
-	header, results, err := parseFile(decoded, parseDecodeResult)
+	header, results, err := parseFile(decodeFile, parseDecodeResult)
 	if err != nil {
 		return DecodeExpected{}, err
 	}
@@ -110,14 +111,14 @@ func (e DecodeExpected) Value(key string) string {
 	return Expected{header: e.header}.Value(key)
 }
 
-// DecodeCases returns the hashes in e under their case IDs, followed by
+// DecodeCases returns the hashes in ref under their case IDs, followed by
 // generated hashes covering every combination of the header's luminance
 // component count, orientation and alpha. The encoder never writes eight of
 // them: count 0, and counts 6 and 7 with alpha.
-func DecodeCases(e Expected) []DecodeCase {
-	out := make([]DecodeCase, 0, len(e.Results))
-	for _, r := range e.Results {
-		out = append(out, DecodeCase{ID: r.ID, Hash: r.Hash})
+func DecodeCases(ref Expected) []DecodeCase {
+	out := make([]DecodeCase, 0, len(ref.Results))
+	for _, res := range ref.Results {
+		out = append(out, DecodeCase{ID: res.ID, Hash: res.Hash})
 	}
 
 	return append(out, generated()...)
@@ -142,7 +143,7 @@ func generated() []DecodeCase {
 
 	// Every luminance component count, 0 to 7, in both orientations, with
 	// and without alpha.
-	alphas := []struct {
+	alphaCases := []struct {
 		name string
 		on   bool
 	}{{"opaque", false}, {"alpha", true}}
@@ -151,7 +152,7 @@ func generated() []DecodeCase {
 		landscape bool
 	}{{"portrait", false}, {"landscape", true}}
 
-	for _, alpha := range alphas {
+	for _, alpha := range alphaCases {
 		for _, side := range sides {
 			for count := range uint8(8) {
 				h := randomHeader(r)

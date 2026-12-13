@@ -68,8 +68,8 @@ func (h Header) Append(dst []byte) []byte {
 	return dst
 }
 
-// Size returns the header length: [MinLen] bytes, plus one with alpha.
-func (h Header) Size() int {
+// Len returns the header length: [MinLen] bytes, plus one with alpha.
+func (h Header) Len() int {
 	if h.Alpha {
 		return MinLen + 1
 	}
@@ -80,7 +80,7 @@ func (h Header) Size() int {
 // HashLen returns the full hash length: the header, then 4 bits per
 // coefficient.
 func (h Header) HashLen() int {
-	return h.Size() + (h.ACCount()+1)/2
+	return h.Len() + (h.ACCount()+1)/2
 }
 
 // ACCount returns how many coefficients follow the header: L's, then P's and

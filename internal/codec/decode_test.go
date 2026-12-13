@@ -19,8 +19,8 @@ func TestRenderMatchesSlow(t *testing.T) {
 	}
 
 	hashes := make([][]byte, 0, len(decodeRef.Results)+2000)
-	for _, r := range decodeRef.Results {
-		hashes = append(hashes, r.Hash)
+	for _, res := range decodeRef.Results {
+		hashes = append(hashes, res.Hash)
 	}
 
 	r := rand.New(rand.NewPCG(3, 4))
@@ -65,7 +65,7 @@ func slowRender(hash []byte) (w, h int, vals []float64) {
 	lx, ly := hdr.Components()
 
 	aDC, aScale := 1.0, 0.0
-	start := hdr.Size()
+	start := hdr.Len()
 
 	if hdr.Alpha {
 		aDC = float64(hdr.ADC) / 15

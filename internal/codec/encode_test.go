@@ -25,7 +25,7 @@ func TestUnroundedEverySize(t *testing.T) {
 	opaque := bytes.Repeat([]byte{0, 0, 0, 255}, format.MaxSize*format.MaxSize)
 	transparent := make([]byte, 4*format.MaxSize*format.MaxSize)
 
-	var e Encoder
+	var enc Encoder
 
 	for w := 1; w <= format.MaxSize; w++ {
 		for h := 1; h <= format.MaxSize; h++ {
@@ -37,7 +37,7 @@ func TestUnroundedEverySize(t *testing.T) {
 						}
 					}()
 
-					e.Unrounded(pix[:4*w*h], w, h)
+					enc.Unrounded(pix[:4*w*h], w, h)
 				}()
 			}
 		}
@@ -51,10 +51,10 @@ func TestUnroundedMatchesSlow(t *testing.T) {
 	var fast, slow Encoder
 
 	check := func(id string, img image.Image) {
-		s := img.Bounds().Size()
+		size := img.Bounds().Size()
 		pix := Straight(nil, img)
-		got, gotAlpha := fast.Unrounded(pix, s.X, s.Y)
-		want, wantAlpha := slow.slowUnrounded(pix, s.X, s.Y)
+		got, gotAlpha := fast.Unrounded(pix, size.X, size.Y)
+		want, wantAlpha := slow.slowUnrounded(pix, size.X, size.Y)
 
 		if gotAlpha != wantAlpha || len(got) != len(want) {
 			t.Errorf("%s: %d values, alpha %v; slowUnrounded %d, %v", id, len(got), gotAlpha, len(want), wantAlpha)
@@ -86,17 +86,17 @@ func TestSlowUnroundedLeavesTables(t *testing.T) {
 		}
 
 		img := c.Image()
-		s := img.Bounds().Size()
+		size := img.Bounds().Size()
 		pix := Straight(nil, img)
 
-		var e Encoder
+		var enc Encoder
 
-		first, _ := e.Unrounded(pix, s.X, s.Y)
+		first, _ := enc.Unrounded(pix, size.X, size.Y)
 		first = slices.Clone(first)
 
-		e.slowUnrounded(pix, s.X, s.Y)
+		enc.slowUnrounded(pix, size.X, size.Y)
 
-		again, _ := e.Unrounded(pix, s.X, s.Y)
+		again, _ := enc.Unrounded(pix, size.X, size.Y)
 		if len(again) != len(first) {
 			t.Fatalf("%s: %d values after slowUnrounded, %d before", id, len(again), len(first))
 		}
@@ -125,19 +125,19 @@ func TestTransformPairs(t *testing.T) {
 		}
 	}
 
-	var e Encoder
+	var enc Encoder
 
-	for l, from := range layouts {
+	for layout, from := range layouts {
 		func() {
 			defer func() {
 				if r := recover(); r != nil {
-					t.Fatalf("%s, %d by %d components: %v", from, l[0], l[1], r)
+					t.Fatalf("%s, %d by %d components: %v", from, layout[0], layout[1], r)
 				}
 			}()
 
-			e.fx, e.fy = encodeCosines(1).x, encodeCosines(1).y
-			e.ac = e.ac[:0]
-			e.transform([]float64{0}, 1, 1, l[0], l[1])
+			enc.fx, enc.fy = encodeCosines(1).fx, encodeCosines(1).fy
+			enc.ac = enc.ac[:0]
+			enc.transform([]float64{0}, 1, 1, layout[0], layout[1])
 		}()
 	}
 }
@@ -146,7 +146,7 @@ func TestTransformPairs(t *testing.T) {
 // square, each named for its alpha: opaque, any, 0 or 255, or one of 0, 1,
 // 254 and 255.
 func randomImages(n int) iter.Seq2[string, *image.NRGBA] {
-	alphas := [...]string{"opaque", "alpha-any", "alpha-binary", "alpha-0-1-254-255"}
+	kinds := [...]string{"opaque", "alpha-any", "alpha-binary", "alpha-0-1-254-255"}
 
 	return func(yield func(string, *image.NRGBA) bool) {
 		r := rand.New(rand.NewPCG(1, 2))
@@ -160,7 +160,7 @@ func randomImages(n int) iter.Seq2[string, *image.NRGBA] {
 			}
 
 			for j := 3; j < len(img.Pix); j += 4 {
-				switch alphas[i%4] {
+				switch kinds[i%len(kinds)] {
 				case "opaque":
 					img.Pix[j] = 255
 				case "alpha-binary":
@@ -170,7 +170,7 @@ func randomImages(n int) iter.Seq2[string, *image.NRGBA] {
 				}
 			}
 
-			if !yield(fmt.Sprintf("random/%s/%dx%d", alphas[i%4], img.Rect.Dx(), img.Rect.Dy()), img) {
+			if !yield(fmt.Sprintf("random/%s/%dx%d", kinds[i%len(kinds)], img.Rect.Dx(), img.Rect.Dy()), img) {
 				return
 			}
 		}
@@ -179,7 +179,7 @@ func randomImages(n int) iter.Seq2[string, *image.NRGBA] {
 
 // slowUnrounded is [Encoder.Unrounded] computed one coefficient at a time over
 // every pixel: the oracle [Encoder.Unrounded] is checked against.
-func (e *Encoder) slowUnrounded(pix []byte, w, h int) ([]float64, bool) {
+func (e *Encoder) slowUnrounded(pix []byte, w, h int) (vals []float64, hasAlpha bool) {
 	n := w * h
 
 	// Average color, weighted by alpha.
@@ -198,14 +198,14 @@ func (e *Encoder) slowUnrounded(pix []byte, w, h int) ([]float64, bool) {
 		avgB /= avgA
 	}
 
-	hasAlpha := avgA < float64(n)
+	hasAlpha = avgA < float64(n)
 	limit := float64(format.LumLong)
 	if hasAlpha {
 		limit = format.LumLongAlpha
 	}
 
 	side := float64(max(w, h))
-	vals := e.vals[:0]
+	vals = e.vals[:0]
 	vals = append(vals, limit*float64(w)/side, limit*float64(h)/side)
 	lx := max(1, int(math.Round(vals[0])))
 	ly := max(1, int(math.Round(vals[1])))

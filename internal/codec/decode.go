@@ -13,16 +13,16 @@ const DecodedSize = 32
 // at most 14, at 5 by 5.
 const acSlots, alphaACSlots = 32, 16
 
-// coefficients holds one channel's AC coefficients: n of them, the values v at
-// columns cx and rows cy.
+// coefficients holds one channel's AC coefficients: n of them, with values vals
+// at columns cx and rows cy.
 type coefficients struct {
 	n      int
-	v      [acSlots]float64
+	vals   [acSlots]float64
 	cx, cy [acSlots]uint8
 }
 
 func (c *coefficients) add(cx, cy int, v float64) {
-	c.v[c.n], c.cx[c.n], c.cy[c.n] = v, uint8(cx), uint8(cy)
+	c.vals[c.n], c.cx[c.n], c.cy[c.n] = v, uint8(cx), uint8(cy)
 	c.n++
 }
 
@@ -43,7 +43,7 @@ func Render(dst *[4 * DecodedSize * DecodedSize]float64, hash []byte) (w, h int,
 	lx, ly := hdr.Components()
 
 	aDC, aScale := 1.0, 0.0
-	start := hdr.Size()
+	start := hdr.Len()
 
 	if hdr.Alpha {
 		aDC = float64(hdr.ADC) / 15
@@ -81,16 +81,16 @@ func Render(dst *[4 * DecodedSize * DecodedSize]float64, hash []byte) (w, h int,
 	}
 
 	// The cosines a row per pixel: fx[x][cx], and fy[y][cy] already doubled.
-	fx, fy := decodeCosines(w).x, decodeCosines(h).y
+	fx, fy := decodeCosines(w).fx, decodeCosines(h).fy
 
 	// Each channel's coefficients as slices of one length.
-	lval := l.v[:l.n]
+	lval := l.vals[:l.n]
 	lcx, lcy := l.cx[:len(lval)], l.cy[:len(lval)]
-	pval := p.v[:p.n]
-	pcx, pcy, qval := p.cx[:len(pval)], p.cy[:len(pval)], q.v[:len(pval)]
+	pval := p.vals[:p.n]
+	pcx, pcy, qval := p.cx[:len(pval)], p.cy[:len(pval)], q.vals[:len(pval)]
 
 	// A has at most alphaACSlots coefficients.
-	aval := (*[alphaACSlots]float64)(a.v[:alphaACSlots])[:a.n]
+	aval := (*[alphaACSlots]float64)(a.vals[:alphaACSlots])[:a.n]
 	acx, acy := a.cx[:len(aval)], a.cy[:len(aval)]
 
 	// For L and A, each coefficient times its cosine at each pixel column: the

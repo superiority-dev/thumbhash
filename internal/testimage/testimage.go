@@ -84,8 +84,8 @@ var (
 	// Translucent splits in which a fused multiply-add on arm64 moves a live
 	// coefficient across a rounding boundary.
 	fusionSplits = []struct {
-		p        [2]color.NRGBA
-		s        image.Point
+		pair     [2]color.NRGBA
+		size     image.Point
 		vertical bool
 	}{
 		{[2]color.NRGBA{{105, 202, 166, 56}, {232, 247, 39, 90}}, image.Pt(2, 2), false},
@@ -146,7 +146,7 @@ func Fingerprint() string {
 
 	for _, c := range Cases() {
 		img := c.Image()
-		fmt.Fprintf(h, "%s %s\n", c.ID, size(img.Bounds().Size()))
+		fmt.Fprintf(h, "%s %s\n", c.ID, sizeID(img.Bounds().Size()))
 		h.Write(Straight(img))
 	}
 
@@ -164,90 +164,92 @@ func Cases() []Case {
 	}
 
 	for _, c := range slices.Concat(solids, translucent) {
-		for _, s := range solidSizes {
-			add(fmt.Sprintf("solid/%s/%s", rgba(c), size(s)), solid(s, c))
+		for _, size := range solidSizes {
+			add(fmt.Sprintf("solid/%s/%s", rgba(c), sizeID(size)), solid(size, c))
 		}
 	}
 
 	// At alpha 0 these repeat solid/0.0.0.0.
 	for _, c := range translucent {
-		s := premultipliedSize
-		add(fmt.Sprintf("solid-rgba/%s/%s", rgba(c), size(s)), premultiplied(s, c))
+		size := premultipliedSize
+		add(fmt.Sprintf("solid-rgba/%s/%s", rgba(c), sizeID(size)), premultiplied(size, c))
 	}
 
-	for _, p := range opaquePairs {
-		for _, s := range slices.Concat(splitSizes, lineSizes) {
-			splits(add, p, s)
+	for _, pair := range opaquePairs {
+		for _, size := range slices.Concat(splitSizes, lineSizes) {
+			splits(add, pair, size)
 		}
 	}
 
-	for _, p := range alphaPairs {
-		for _, s := range splitSizes {
-			splits(add, p, s)
+	for _, pair := range alphaPairs {
+		for _, size := range splitSizes {
+			splits(add, pair, size)
 		}
 	}
 
-	for _, f := range fusionSplits {
+	for _, fusion := range fusionSplits {
 		dir := "x"
-		if f.vertical {
+		if fusion.vertical {
 			dir = "y"
 		}
 
-		add(fmt.Sprintf("split-%s/%s-%s/%s", dir, rgba(f.p[0]), rgba(f.p[1]), size(f.s)), split(f.s, f.p, f.vertical))
+		id := fmt.Sprintf("split-%s/%s-%s/%s", dir, rgba(fusion.pair[0]), rgba(fusion.pair[1]), sizeID(fusion.size))
+		add(id, split(fusion.size, fusion.pair, fusion.vertical))
 	}
 
-	for _, s := range sizes {
+	for _, size := range sizes {
 		// A 1x1 ramp is a solid.
-		if s == image.Pt(1, 1) {
+		if size == image.Pt(1, 1) {
 			continue
 		}
 
-		add("gradient/opaque/"+size(s), graded(s, nil))
+		add("gradient/opaque/"+sizeID(size), graded(size, nil))
 	}
 
-	for _, s := range rampSizes {
-		add("gradient/alpha-x/"+size(s), graded(s, alphaAcross(s)))
-		add("gradient/alpha-y/"+size(s), graded(s, alphaDown(s)))
+	for _, size := range rampSizes {
+		add("gradient/alpha-x/"+sizeID(size), graded(size, alphaAcross(size)))
+		add("gradient/alpha-y/"+sizeID(size), graded(size, alphaDown(size)))
 	}
 
-	for _, s := range sizes {
-		add("noise/opaque/"+size(s), noisy(s, opaque))
+	for _, size := range sizes {
+		add("noise/opaque/"+sizeID(size), noisy(size, opaque))
 	}
 
-	for _, a := range alphas {
-		for _, s := range alphaSizes {
-			add("noise/"+a.String()+"/"+size(s), noisy(s, a))
+	for _, mode := range alphas {
+		for _, size := range alphaSizes {
+			add("noise/"+mode.String()+"/"+sizeID(size), noisy(size, mode))
 		}
 	}
 
-	for _, s := range opaqueTies {
-		add("tie/opaque/"+size(s), noisy(s, opaque))
+	for _, size := range opaqueTies {
+		add("tie/opaque/"+sizeID(size), noisy(size, opaque))
 	}
 
-	for _, s := range alphaTies {
-		add("tie/alpha-any/"+size(s), noisy(s, alphaAny))
+	for _, size := range alphaTies {
+		add("tie/alpha-any/"+sizeID(size), noisy(size, alphaAny))
 	}
 
-	for _, s := range typeSizes {
+	for _, size := range typeSizes {
 		for _, kind := range kinds {
 			if !kind.alphaOnly() {
-				add(fmt.Sprintf("type/%s/opaque/%s", kind, size(s)), typed(kind, s, opaque))
+				add(fmt.Sprintf("type/%s/opaque/%s", kind, sizeID(size)), typed(kind, size, opaque))
 			}
 
 			if kind.carriesAlpha() {
-				add(fmt.Sprintf("type/%s/alpha/%s", kind, size(s)), typed(kind, s, alphaAny))
+				add(fmt.Sprintf("type/%s/alpha/%s", kind, sizeID(size)), typed(kind, size, alphaAny))
 			}
 		}
 	}
 
-	for _, kind := range wide {
-		s := wideSize
-		add(fmt.Sprintf("type/%s/noise16/%s", kind, size(s)), noise16(kind, s))
+	for _, kind := range kinds16 {
+		size := wideSize
+		add(fmt.Sprintf("type/%s/noise16/%s", kind, sizeID(size)), noise16(kind, size))
 	}
 
-	for _, o := range offsets {
-		s := offsetSize
-		add(fmt.Sprintf("offset/%s/%s/%s", o.kind, o.alpha, size(s)), offset(o.kind, s, o.alpha))
+	for _, offsetCase := range offsets {
+		size := offsetSize
+		id := fmt.Sprintf("offset/%s/%s/%s", offsetCase.kind, offsetCase.alpha, sizeID(size))
+		add(id, offset(offsetCase.kind, size, offsetCase.alpha))
 	}
 
 	return out
@@ -270,21 +272,21 @@ func Straight(img image.Image) []byte {
 	return out
 }
 
-// splits adds p split across s left from right and top from bottom; a split
-// across a single column or row is a solid, so it is left out.
-func splits(add func(string, func() image.Image), p [2]color.NRGBA, s image.Point) {
-	name := rgba(p[0]) + "-" + rgba(p[1])
+// splits adds pair split across size left from right and top from bottom; a
+// split across a single column or row is a solid, so it is left out.
+func splits(add func(string, func() image.Image), pair [2]color.NRGBA, size image.Point) {
+	name := rgba(pair[0]) + "-" + rgba(pair[1])
 
-	if s.X > 1 {
-		add(fmt.Sprintf("split-x/%s/%s", name, size(s)), split(s, p, false))
+	if size.X > 1 {
+		add(fmt.Sprintf("split-x/%s/%s", name, sizeID(size)), split(size, pair, false))
 	}
 
-	if s.Y > 1 {
-		add(fmt.Sprintf("split-y/%s/%s", name, size(s)), split(s, p, true))
+	if size.Y > 1 {
+		add(fmt.Sprintf("split-y/%s/%s", name, sizeID(size)), split(size, pair, true))
 	}
 }
 
-func size(p image.Point) string {
+func sizeID(p image.Point) string {
 	return fmt.Sprintf("%dx%d", p.X, p.Y)
 }
 
@@ -294,15 +296,10 @@ func rgba(c color.NRGBA) string {
 
 // parseFile splits a fixture file into its header lines, which start with
 // "# ", and its results, one a line, each read by parse.
-func parseFile[R any](text string, parse func(string) (R, error)) ([]string, []R, error) {
-	var (
-		header  []string
-		results []R
-	)
-
+func parseFile[R any](text string, parse func(string) (R, error)) (header []string, results []R, err error) {
 	for n, line := range strings.Split(strings.TrimSuffix(text, "\n"), "\n") {
-		if h, ok := strings.CutPrefix(line, "# "); ok {
-			header = append(header, h)
+		if after, ok := strings.CutPrefix(line, "# "); ok {
+			header = append(header, after)
 
 			continue
 		}

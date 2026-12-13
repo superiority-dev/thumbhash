@@ -66,26 +66,26 @@ func TestCases(t *testing.T) {
 		}
 
 		img := c.Image()
-		s := img.Bounds().Size()
+		size := img.Bounds().Size()
 
-		if s.X < 1 || s.Y < 1 || s.X > format.MaxSize || s.Y > format.MaxSize {
-			t.Errorf("%s: %v is outside 1x1 to 100x100", c.ID, s)
+		if size.X < 1 || size.Y < 1 || size.X > format.MaxSize || size.Y > format.MaxSize {
+			t.Errorf("%s: %v is outside 1x1 to 100x100", c.ID, size)
 		}
 
-		if !strings.HasSuffix(c.ID, "/"+size(s)) {
-			t.Errorf("%s: image is %s", c.ID, size(s))
+		if !strings.HasSuffix(c.ID, "/"+sizeID(size)) {
+			t.Errorf("%s: image is %s", c.ID, sizeID(size))
 		}
 
-		if got := len(Straight(img)); got != 4*s.X*s.Y {
-			t.Errorf("%s: %d straight bytes, want %d", c.ID, got, 4*s.X*s.Y)
+		if got := len(Straight(img)); got != 4*size.X*size.Y {
+			t.Errorf("%s: %d straight bytes, want %d", c.ID, got, 4*size.X*size.Y)
 		}
 	}
 }
 
-// TestTies requires each tie case to round an exact half with an even integer
-// part when computing a luminance component count, one of the first two
+// TestReferenceTies requires each tie case to round an exact half with an even
+// integer part when computing a luminance component count, one of the first two
 // unrounded values.
-func TestTies(t *testing.T) {
+func TestReferenceTies(t *testing.T) {
 	ref, err := Reference()
 	if err != nil {
 		t.Fatal(err)
@@ -93,16 +93,16 @@ func TestTies(t *testing.T) {
 
 	n := 0
 
-	for _, r := range ref.Results {
-		if !strings.HasPrefix(r.ID, "tie/") {
+	for _, res := range ref.Results {
+		if !strings.HasPrefix(res.ID, "tie/") {
 			continue
 		}
 
 		n++
 
-		if !evenHalf(r.Unrounded[0]) && !evenHalf(r.Unrounded[1]) {
+		if !evenHalf(res.Unrounded[0]) && !evenHalf(res.Unrounded[1]) {
 			t.Errorf("%s: component count inputs %v and %v, want one exactly on an even half",
-				r.ID, r.Unrounded[0], r.Unrounded[1])
+				res.ID, res.Unrounded[0], res.Unrounded[1])
 		}
 	}
 
@@ -111,40 +111,41 @@ func TestTies(t *testing.T) {
 	}
 }
 
-// TestUnroundedFitHash requires each hash to be as long as its unrounded
-// values make it. The reference rounds the two luminance component counts,
-// six header fields, two more with alpha, then one value per AC coefficient,
-// packed two to a byte after the header.
-func TestUnroundedFitHash(t *testing.T) {
+// TestReferenceUnroundedFitHash requires each hash to be as long as its
+// unrounded values make it. The reference rounds the two luminance component
+// counts, six header fields, two more with alpha, then one value per AC
+// coefficient, packed two to a byte after the header.
+func TestReferenceUnroundedFitHash(t *testing.T) {
 	ref, err := Reference()
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	for _, r := range ref.Results {
-		if len(r.Hash) < format.MinLen {
-			t.Errorf("%s: hash is %d bytes", r.ID, len(r.Hash))
+	for _, res := range ref.Results {
+		if len(res.Hash) < format.MinLen {
+			t.Errorf("%s: hash is %d bytes", res.ID, len(res.Hash))
 
 			continue
 		}
 
-		h := format.Parse(r.Hash)
+		h := format.Parse(res.Hash)
 
 		fixed := 8
 		if h.Alpha {
 			fixed = 10
 		}
 
-		if got := len(r.Unrounded) - fixed; got != h.ACCount() || len(r.Hash) != h.HashLen() {
+		if got := len(res.Unrounded) - fixed; got != h.ACCount() || len(res.Hash) != h.HashLen() {
 			t.Errorf("%s: %d unrounded values after the fixed %d, header wants %d; hash %d bytes, header wants %d",
-				r.ID, got, fixed, h.ACCount(), len(r.Hash), h.HashLen())
+				res.ID, got, fixed, h.ACCount(), len(res.Hash), h.HashLen())
 		}
 	}
 }
 
-// TestDecodeMatchesCases requires decode.txt to be the reference's output for
-// today's decode cases: the same fingerprint, count, IDs and hashes in order.
-func TestDecodeMatchesCases(t *testing.T) {
+// TestDecodeReferenceMatchesCases requires decode.txt to be the reference's
+// output for today's decode cases: the same fingerprint, count, IDs and hashes
+// in order.
+func TestDecodeReferenceMatchesCases(t *testing.T) {
 	ref, err := Reference()
 	if err != nil {
 		t.Fatal(err)
@@ -167,8 +168,8 @@ func TestDecodeMatchesCases(t *testing.T) {
 	}
 
 	for i, c := range cases {
-		if r := decodeRef.Results[i]; r.ID != c.ID || !bytes.Equal(r.Hash, c.Hash) {
-			t.Fatalf("result %d is %s %x, want %s %x", i, r.ID, r.Hash, c.ID, c.Hash)
+		if res := decodeRef.Results[i]; res.ID != c.ID || !bytes.Equal(res.Hash, c.Hash) {
+			t.Fatalf("result %d is %s %x, want %s %x", i, res.ID, res.Hash, c.ID, c.Hash)
 		}
 	}
 }

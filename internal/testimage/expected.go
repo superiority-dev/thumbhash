@@ -10,7 +10,7 @@ import (
 )
 
 //go:embed testdata/reference.txt
-var reference string
+var referenceFile string
 
 // Result is what the reference encoder produced for one case.
 type Result struct {
@@ -33,7 +33,7 @@ func parseResult(line string) (Result, error) {
 		return Result{}, err
 	}
 
-	r := Result{ID: f[0], Hash: hash, Unrounded: make([]float64, len(f)-2)}
+	res := Result{ID: f[0], Hash: hash, Unrounded: make([]float64, len(f)-2)}
 
 	for i, s := range f[2:] {
 		v, err := strconv.ParseFloat(s, 64)
@@ -45,10 +45,10 @@ func parseResult(line string) (Result, error) {
 			return Result{}, fmt.Errorf("unrounded value %d is %v", i, v)
 		}
 
-		r.Unrounded[i] = v
+		res.Unrounded[i] = v
 	}
 
-	return r, nil
+	return res, nil
 }
 
 // Expected is a parsed reference file.
@@ -62,7 +62,7 @@ type Expected struct {
 //
 //	<case id> <hash in hex> <unrounded> ...
 func Reference() (Expected, error) {
-	header, results, err := parseFile(reference, parseResult)
+	header, results, err := parseFile(referenceFile, parseResult)
 	if err != nil {
 		return Expected{}, err
 	}
@@ -73,8 +73,8 @@ func Reference() (Expected, error) {
 // Value returns the rest of the header line starting with key, or "" if
 // there is none.
 func (e Expected) Value(key string) string {
-	for _, h := range e.header {
-		if v, ok := strings.CutPrefix(h, key+" "); ok {
+	for _, line := range e.header {
+		if v, ok := strings.CutPrefix(line, key+" "); ok {
 			return v
 		}
 	}

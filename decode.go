@@ -35,7 +35,7 @@ func Decode(hash []byte) (*image.NRGBA, error) {
 // nothing. DecodeInto is safe for concurrent use with different destinations.
 func DecodeInto(dst *image.NRGBA, hash []byte) (image.Rectangle, error) {
 	// A side past the int range wraps negative in Size, and is exact as a uint.
-	if s := dst.Rect.Size(); dst.Rect.Empty() || uint(s.X) < DecodedSize || uint(s.Y) < DecodedSize {
+	if size := dst.Rect.Size(); dst.Rect.Empty() || uint(size.X) < DecodedSize || uint(size.Y) < DecodedSize {
 		return image.Rectangle{}, fmt.Errorf("%w: %v, need at least %dx%d",
 			ErrDestinationTooSmall, dst.Rect, DecodedSize, DecodedSize)
 	}

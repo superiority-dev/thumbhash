@@ -47,11 +47,11 @@ type Encoder struct {
 
 // Unrounded computes each value the encoder rounds into a hash for the w by h
 // straight RGBA image pix, and reports whether the image has alpha.
-func (e *Encoder) Unrounded(pix []byte, w, h int) ([]float64, bool) {
+func (e *Encoder) Unrounded(pix []byte, w, h int) (vals []float64, hasAlpha bool) {
 	n := w * h
 	e.l, e.p, e.q, e.a = grow(e.l, n), grow(e.p, n), grow(e.q, n), grow(e.a, n)
 
-	hasAlpha := !allOpaque(pix)
+	hasAlpha = !allOpaque(pix)
 	if hasAlpha {
 		e.channelsAlpha(pix)
 	} else {
@@ -59,11 +59,11 @@ func (e *Encoder) Unrounded(pix []byte, w, h int) ([]float64, bool) {
 	}
 
 	rx, ry, nx, ny := luminanceComponents(w, h, hasAlpha)
-	vals := e.vals[:0]
+	vals = e.vals[:0]
 	vals = append(vals, rx, ry)
 
 	// The cosines the channels use: fx[x*cosStride+cx] and fy[cy*h+y].
-	e.fx, e.fy = encodeCosines(w).x, encodeCosines(h).y
+	e.fx, e.fy = encodeCosines(w).fx, encodeCosines(h).fy
 
 	e.ac = e.ac[:0]
 	lDC, lScale := e.transform(e.l, w, h, nx, ny)
@@ -141,23 +141,23 @@ func (e *Encoder) channelsAlpha(pix []byte) {
 // scale. Each term is ch[i]*fx then times fy, summed in the reference's pixel
 // order.
 func (e *Encoder) transform(ch []float64, w, h, nx, ny int) (dc, scale float64) {
-	var rows, at [maxRows]int
+	var rows, rowStart [maxRows]int
 
-	n := staircase(nx, ny, &rows, &at)
+	n := staircase(nx, ny, &rows, &rowStart)
 	e.acc = grow(e.acc, n)
 
 	for cx := 0; cx < nx; {
 		if next := cx + 1; rows[cx] <= 4 && next < nx && rows[next] <= 3 {
 			sa, sb := sumPair(ch, e.fx, e.fy, w, h, cx, rows[cx], rows[next])
-			place(e.acc, &at, cx, rows[cx], &sa)
-			place(e.acc, &at, next, rows[next], &sb)
+			place(e.acc, &rowStart, cx, rows[cx], &sa)
+			place(e.acc, &rowStart, next, rows[next], &sb)
 			cx += 2
 
 			continue
 		}
 
 		sa := sumColumn(ch, e.fx, e.fy, w, h, cx, rows[cx])
-		place(e.acc, &at, cx, rows[cx], &sa)
+		place(e.acc, &rowStart, cx, rows[cx], &sa)
 		cx++
 	}
 
@@ -167,16 +167,16 @@ func (e *Encoder) transform(ch []float64, w, h, nx, ny int) (dc, scale float64) 
 // transformPQ is transform for the P and Q channels, both at [format.PQSide]
 // components a side.
 func (e *Encoder) transformPQ(p, q []float64, w, h int) (pDC, pScale, qDC, qScale float64) {
-	var rows, at [maxRows]int
+	var rows, rowStart [maxRows]int
 
-	n := staircase(format.PQSide, format.PQSide, &rows, &at)
+	n := staircase(format.PQSide, format.PQSide, &rows, &rowStart)
 	e.acc = grow(e.acc, 2*n)
 	accP, accQ := e.acc[:n], e.acc[n:]
 
 	for cx := range format.PQSide {
 		sp, sq := sumPQ(p, q, e.fx, e.fy, w, h, cx, rows[cx])
-		place(accP, &at, cx, rows[cx], &sp)
-		place(accQ, &at, cx, rows[cx], &sq)
+		place(accP, &rowStart, cx, rows[cx], &sp)
+		place(accQ, &rowStart, cx, rows[cx], &sq)
 	}
 
 	pDC, pScale = e.normalize(accP, w*h)
@@ -235,11 +235,11 @@ func Quantize(vals []float64, w, h int, hasAlpha bool) []byte {
 		hdr.ADC, hdr.AScale, ac = uint8(round(8)), uint8(round(9)), vals[10:]
 	}
 
-	n := hdr.Size() + (len(ac)+1)/2
+	n := hdr.Len() + (len(ac)+1)/2
 	hash := hdr.Append(make([]byte, 0, n))[:n]
 
 	for i, f := range ac {
-		hash[hdr.Size()+i/2] |= byte(int(math.Round(f)) << (4 * (i & 1)))
+		hash[hdr.Len()+i/2] |= byte(int(math.Round(f)) << (4 * (i & 1)))
 	}
 
 	return hash
@@ -250,24 +250,24 @@ func Quantize(vals []float64, w, h int, hasAlpha bool) []byte {
 // [format.LumLongAlpha] with alpha, times each side over the longer side. Each
 // count is at least [format.MinComponents].
 func luminanceComponents(w, h int, hasAlpha bool) (rx, ry float64, nx, ny int) {
-	limit := float64(format.LumLong)
+	longCount := float64(format.LumLong)
 	if hasAlpha {
-		limit = format.LumLongAlpha
+		longCount = format.LumLongAlpha
 	}
 
 	side := float64(max(w, h))
-	rx, ry = limit*float64(w)/side, limit*float64(h)/side
+	rx, ry = longCount*float64(w)/side, longCount*float64(h)/side
 
 	return rx, ry, max(format.MinComponents, int(math.Round(rx))), max(format.MinComponents, int(math.Round(ry)))
 }
 
 // staircase returns how many coefficients an nx by ny channel has, and sets
-// rows[cx] to the number in column cx and at[cy] to the index of row cy's
+// rows[cx] to the number in column cx and rowStart[cy] to the index of row cy's
 // first, in the reference's order: cy outer, cx inner.
-func staircase(nx, ny int, rows, at *[maxRows]int) int {
+func staircase(nx, ny int, rows, rowStart *[maxRows]int) int {
 	n := 0
 	for cy := range ny {
-		at[cy] = n
+		rowStart[cy] = n
 		for cx := 0; cx*ny < nx*(ny-cy); cx++ {
 			rows[cx]++
 			n++
@@ -278,9 +278,9 @@ func staircase(nx, ny int, rows, at *[maxRows]int) int {
 }
 
 // place stores the sums of column cx's rows at their indices in acc.
-func place(acc []float64, at *[maxRows]int, cx, rows int, sums *[maxRows]float64) {
-	for r := range rows {
-		acc[at[r]+cx] = sums[r]
+func place(acc []float64, rowStart *[maxRows]int, cx, rows int, sums *[maxRows]float64) {
+	for row := range rows {
+		acc[rowStart[row]+cx] = sums[row]
 	}
 }
 

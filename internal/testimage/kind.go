@@ -13,8 +13,8 @@ var kinds = []imageKind{
 	kindYCbCr420, kindNYCbCrA, kindPaletted, kindCMYK, kindAlpha, kindAlpha16,
 }
 
-// wide lists the kinds that store 16 bits per channel.
-var wide = []imageKind{kindRGBA64, kindNRGBA64, kindGray16, kindAlpha16}
+// kinds16 lists the kinds that store 16 bits per channel.
+var kinds16 = []imageKind{kindRGBA64, kindNRGBA64, kindGray16, kindAlpha16}
 
 // imageKind is the type a test image is stored as: one of package image's
 // pixel-buffer types, with YCbCr at two subsampling ratios. Its name appears

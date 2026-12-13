@@ -40,65 +40,68 @@ func (m alphaMode) pick(r *splitMix) uint8 {
 	return 255
 }
 
-func solid(s image.Point, c color.NRGBA) func() image.Image {
-	return func() image.Image { return fill(s, flat(c)) }
+func solid(size image.Point, c color.NRGBA) func() image.Image {
+	return func() image.Image { return fill(size, flat(c)) }
 }
 
-// premultiplied builds an s-sized image of c stored as premultiplied RGBA.
-func premultiplied(s image.Point, c color.NRGBA) func() image.Image {
-	return func() image.Image { return convert(kindRGBA, fill(s, flat(c))) }
+// premultiplied builds an image of c at the given size, stored as
+// premultiplied RGBA.
+func premultiplied(size image.Point, c color.NRGBA) func() image.Image {
+	return func() image.Image { return convert(kindRGBA, fill(size, flat(c))) }
 }
 
-// split builds p[0] over the first half of s and p[1] over the rest, split
-// top from bottom if vertical and left from right otherwise.
-func split(s image.Point, p [2]color.NRGBA, vertical bool) func() image.Image {
+// split builds pair[0] over the first half of size and pair[1] over the rest,
+// split top from bottom if vertical and left from right otherwise.
+func split(size image.Point, pair [2]color.NRGBA, vertical bool) func() image.Image {
 	return func() image.Image {
-		return fill(s, func(x, y int) color.NRGBA {
-			i, n := x, s.X
+		return fill(size, func(x, y int) color.NRGBA {
+			i, n := x, size.X
 			if vertical {
-				i, n = y, s.Y
+				i, n = y, size.Y
 			}
 
 			if i < n/2 {
-				return p[0]
+				return pair[0]
 			}
 
-			return p[1]
+			return pair[1]
 		})
 	}
 }
 
-// graded builds an s-sized gradient with the given alpha, or opaque if nil.
-func graded(s image.Point, alpha func(x, y int) uint8) func() image.Image {
-	return func() image.Image { return fill(s, gradient(s, alpha)) }
+// graded builds a gradient of the given size with the given alpha, or opaque
+// if nil.
+func graded(size image.Point, alpha func(x, y int) uint8) func() image.Image {
+	return func() image.Image { return fill(size, gradient(size, alpha)) }
 }
 
-// alphaAcross ramps alpha from 0 to 255 left to right across s.
-func alphaAcross(s image.Point) func(x, y int) uint8 {
-	return func(x, _ int) uint8 { return ramp(x, s.X) }
+// alphaAcross ramps alpha from 0 to 255 left to right across size.
+func alphaAcross(size image.Point) func(x, y int) uint8 {
+	return func(x, _ int) uint8 { return ramp(x, size.X) }
 }
 
-// alphaDown ramps alpha from 0 to 255 top to bottom across s.
-func alphaDown(s image.Point) func(x, y int) uint8 {
-	return func(_, y int) uint8 { return ramp(y, s.Y) }
+// alphaDown ramps alpha from 0 to 255 top to bottom across size.
+func alphaDown(size image.Point) func(x, y int) uint8 {
+	return func(_, y int) uint8 { return ramp(y, size.Y) }
 }
 
-// noisy builds an s-sized image of uniform noise seeded by its size.
-func noisy(s image.Point, a alphaMode) func() image.Image {
-	return func() image.Image { return fill(s, noise(sizeSeed(s), a)) }
+// noisy builds an image of the given size holding uniform noise seeded by
+// that size.
+func noisy(size image.Point, mode alphaMode) func() image.Image {
+	return func() image.Image { return fill(size, noise(sizeSeed(size), mode)) }
 }
 
 // typed builds the noisy image of the same size and alpha stored as kind.
-func typed(kind imageKind, s image.Point, a alphaMode) func() image.Image {
-	return func() image.Image { return convert(kind, fill(s, noise(sizeSeed(s), a))) }
+func typed(kind imageKind, size image.Point, mode alphaMode) func() image.Image {
+	return func() image.Image { return convert(kind, fill(size, noise(sizeSeed(size), mode))) }
 }
 
-// noise16 builds an s-sized image of the given 16-bit kind holding uniform
+// noise16 builds an image of the given size and 16-bit kind holding uniform
 // 16-bit noise.
-func noise16(kind imageKind, s image.Point) func() image.Image {
+func noise16(kind imageKind, size image.Point) func() image.Image {
 	return func() image.Image {
 		r := newSplitMix(noise16Seed)
-		b := image.Rectangle{Max: s}
+		b := image.Rectangle{Max: size}
 
 		switch kind {
 		case kindRGBA64:
@@ -136,11 +139,11 @@ func noise16(kind imageKind, s image.Point) func() image.Image {
 	}
 }
 
-// offset builds an s-sized noise sub-image of the given kind.
-func offset(kind imageKind, s image.Point, a alphaMode) func() image.Image {
+// offset builds a noise sub-image of the given size and kind.
+func offset(kind imageKind, size image.Point, mode alphaMode) func() image.Image {
 	return func() image.Image {
-		sub := image.Rectangle{Min: offsetMin, Max: offsetMin.Add(s)}
-		full := convert(kind, fill(sub.Max.Add(offsetMargin), noise(offsetSeed, a)))
+		sub := image.Rectangle{Min: offsetMin, Max: offsetMin.Add(size)}
+		full := convert(kind, fill(sub.Max.Add(offsetMargin), noise(offsetSeed, mode)))
 
 		return full.(interface {
 			SubImage(image.Rectangle) image.Image
@@ -148,11 +151,11 @@ func offset(kind imageKind, s image.Point, a alphaMode) func() image.Image {
 	}
 }
 
-func fill(s image.Point, at func(x, y int) color.NRGBA) *image.NRGBA {
-	img := image.NewNRGBA(image.Rectangle{Max: s})
+func fill(size image.Point, at func(x, y int) color.NRGBA) *image.NRGBA {
+	img := image.NewNRGBA(image.Rectangle{Max: size})
 
-	for y := range s.Y {
-		for x := range s.X {
+	for y := range size.Y {
+		for x := range size.X {
 			img.SetNRGBA(x, y, at(x, y))
 		}
 	}
@@ -164,19 +167,19 @@ func flat(c color.NRGBA) func(int, int) color.NRGBA {
 	return func(int, int) color.NRGBA { return c }
 }
 
-func noise(seed uint64, a alphaMode) func(int, int) color.NRGBA {
+func noise(seed uint64, mode alphaMode) func(int, int) color.NRGBA {
 	r := newSplitMix(seed)
 
 	return func(int, int) color.NRGBA {
-		return color.NRGBA{R: r.byte(), G: r.byte(), B: r.byte(), A: a.pick(r)}
+		return color.NRGBA{R: r.byte(), G: r.byte(), B: r.byte(), A: mode.pick(r)}
 	}
 }
 
-// gradient ramps red across, green down and blue along the diagonal of s.
+// gradient ramps red across, green down and blue along the diagonal of size.
 // A nil alpha means opaque.
-func gradient(s image.Point, alpha func(x, y int) uint8) func(int, int) color.NRGBA {
+func gradient(size image.Point, alpha func(x, y int) uint8) func(int, int) color.NRGBA {
 	return func(x, y int) color.NRGBA {
-		c := color.NRGBA{R: ramp(x, s.X), G: ramp(y, s.Y), B: ramp(x+y, s.X+s.Y-1), A: 255}
+		c := color.NRGBA{R: ramp(x, size.X), G: ramp(y, size.Y), B: ramp(x+y, size.X+size.Y-1), A: 255}
 		if alpha != nil {
 			c.A = alpha(x, y)
 		}
@@ -185,8 +188,8 @@ func gradient(s image.Point, alpha func(x, y int) uint8) func(int, int) color.NR
 	}
 }
 
-func gray(v uint8) color.NRGBA {
-	return color.NRGBA{R: v, G: v, B: v, A: 255}
+func gray(y uint8) color.NRGBA {
+	return color.NRGBA{R: y, G: y, B: y, A: 255}
 }
 
 // ramp maps i in [0, n) onto [0, 255].
@@ -198,6 +201,6 @@ func ramp(i, n int) uint8 {
 	return uint8(i * 255 / (n - 1))
 }
 
-func sizeSeed(s image.Point) uint64 {
-	return uint64(s.X)<<8 | uint64(s.Y)
+func sizeSeed(size image.Point) uint64 {
+	return uint64(size.X)<<8 | uint64(size.Y)
 }
