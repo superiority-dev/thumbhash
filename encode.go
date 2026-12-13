@@ -39,8 +39,8 @@ func (e *Encoder) Encode(img image.Image) ([]byte, error) {
 
 // Encode returns the ThumbHash of img, or [ErrEmptyImage] or
 // [ErrImageTooLarge]. Each pixel is read as the straight, not premultiplied,
-// RGBA that [color.NRGBAModel] converts it to. Encode is safe for concurrent
-// use.
+// RGBA that [image/color.NRGBAModel] converts it to. Encode is safe for
+// concurrent use.
 func Encode(img image.Image) ([]byte, error) {
 	e := encoders.Get().(*Encoder)
 	hash, err := e.Encode(img)
